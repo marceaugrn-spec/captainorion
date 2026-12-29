@@ -61,7 +61,7 @@ const habiller = async (L, os) => { const PE = COUCHES.indexOf('peau') / 255; fo
 // de près le visage reste intact (peau, yeux, sourcils, moustache, barbe) ; de loin (_1) la silhouette et les grands traits suffisent
 const PEAU = COUCHES.indexOf('peau'), POILS = COUCHES.indexOf('fourrure'), OEIL = COUCHES.indexOf('uni'), couche = (m, i) => Math.round(m.D[i * 3] * 255);
 const maigrir = L => alleger(L, { erreur: m => m.nom === 'adam_globe' ? 0 : m.nom === 'adam' ? .0015 : m.nom === 'adam_1' ? .005 : m.nom.endsWith('_1') ? .008 : .003, poids: { N: .012, C: .03, U: .012, O: .02 },
-  fin: (m, c) => { const loin = m.nom.endsWith('_1'), a = m.nom.startsWith('adam'); return c === PEAU ? (loin ? (a ? .0008 : .0011) : a ? .00012 : .0004) : c === OEIL ? (loin ? .0005 : .0002) : undefined; },
+  fin: (m, c) => { const loin = m.nom.endsWith('_1'), a = m.nom.startsWith('adam'); return c === PEAU ? (loin ? (a ? .0008 : .0011) : a ? .00015 : .0007) : c === OEIL ? (loin ? .0005 : .0002) : c === POILS && a ? (loin ? .006 : .0015) : undefined; },
   garde: (m, i) => { if (m.nom.endsWith('_1') && !m.nom.startsWith('adam')) return false; const y = m.P[i * 3 + 1], z = m.P[i * 3 + 2]; return couche(m, i) === POILS && m.SI && m.SI[i * 4] === 3 && y > 1.5 && y < 1.725 && z > .03 && Math.abs(m.P[i * 3]) < .068; } }, dire);
 const kit = f => { const K = new Kits(f.ctx); f(K); return K; };
 
