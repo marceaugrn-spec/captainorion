@@ -24,6 +24,9 @@
   .voile h1 { margin: 0; font-size: 24px; } .voile p { margin: 0; max-width: 420px; line-height: 1.45; opacity: .85; font-size: 15px; }
   .barre { width: min(300px, 62vw); height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; } .barre i { display: block; height: 100%; width: 0; border-radius: 4px; background: #f2b45c; transition: width .25s; }
   .tourne { display: none; z-index: 3; background: #0f2036; } @media (orientation: portrait) and (pointer: coarse) { .tourne { display: flex; } }
+  .transfert { z-index: 2; gap: 10px; padding: calc(var(--h) + 10px) calc(var(--d) + 24px) calc(var(--b) + 10px) calc(var(--g) + 24px); overflow: auto; transition: none; } .transfert h1 { font-size: 21px; } .transfert p { max-width: 600px; }
+  .transfert textarea { width: min(560px, 100%); height: 52px; box-sizing: border-box; resize: none; font: 16px ui-monospace, monospace; color: #f1ede4; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .35); border-radius: 12px; padding: 8px 12px; -webkit-user-select: text; user-select: text; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } button.sobre { color: #f1ede4; background: rgba(255, 255, 255, .16); } button:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   button { font: inherit; font-weight: 600; color: #1c1206; background: #f2b45c; border: 0; border-radius: 14px; padding: 12px 22px; min-height: 44px; } [hidden] { display: none !important; }
 </style>
 </head>
@@ -36,6 +39,13 @@
   <div class="barre" id="barre"><i id="avance"></i></div>
   <p id="texte">Téléchargement du jeu…</p>
   <button id="relancer" hidden>Relancer</button>
+</div>
+<div class="voile transfert" id="transfert" role="dialog" aria-labelledby="tr-titre" hidden>
+  <h1 id="tr-titre">Copier ou coller une partie</h1>
+  <p>Dans l'autre version, ouvre Pause et touche « Copier ma partie ». Reviens ici et touche « Coller ».</p>
+  <textarea id="tr-code" aria-label="Partie copiée" placeholder="Ou appuie longtemps ici pour coller" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div class="rangee"><button id="tr-coller">Coller</button><button id="tr-copier" class="sobre">Copier la partie d'ici</button><button id="tr-fermer" class="sobre">Fermer</button></div>
+  <p id="tr-dit" role="status"></p>
 </div>
 <div class="voile tourne"><h1>Tourne ton téléphone</h1><p>Le jeu se joue en paysage.</p></div>
 <script>
@@ -57,20 +67,36 @@
   if (tombe) parle("Le jeu s'était fermé tout seul : il repart en mode léger…");
   // L'iPhone peut aussi reprendre l'image du jeu (appel, autre appli) : la partie est enregistrée, il suffit de relancer.
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!fini) { echec("L'iPhone manque de mémoire. Ferme d'autres applis, puis relance."); return; } if (jeu) try { jeu.SendMessage('Demarrage', 'Quitter'); } catch (x) { } ouvert(false); var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<h1>Partie en pause</h1><p>L\'iPhone a repris la mémoire du jeu. Ta partie est enregistrée.</p>'; var b = document.createElement('button'); b.textContent = 'Relancer'; b.onclick = function () { location.reload(); }; v.appendChild(b); document.body.appendChild(v); });
-  // Pas de zoom, de menu ni de défilement pendant la partie.
-  ['gesturestart', 'contextmenu', 'dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
-  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  // Reprendre une partie de la première version du jeu, si ce navigateur la garde. Chaque emplacement y a deux copies : la plus récente d'abord.
+  window.motelAncienne = function (i) { try { var k = 'moteladam.' + i, n = +localStorage.getItem(k + '.n') || 0, l = [n, n ^ 1]; for (var j = 0; j < 2; j++) { var t = localStorage.getItem(k + '.' + l[j]); if (t) try { if (JSON.parse(t).s) return t; } catch (e) { } } } catch (e) { } return ''; };
+  // Copier et coller une partie : Safari n'ouvre le presse-papiers que pendant l'appui sur un vrai bouton de page, d'où ce panneau.
+  var MARQUE = 'MOTEL1:', emporte = '';
+  var dit = function (t) { $('tr-dit').textContent = t; };
+  var flux = function (o, f) { return new Response(new Blob([o]).stream().pipeThrough(f)); };
+  var coder = function (t) { if (!window.CompressionStream) return Promise.resolve(t); return flux(t, new CompressionStream('gzip')).arrayBuffer().then(function (b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return MARQUE + btoa(s); }); };
+  var decoder = function (t) { t = t.trim(); if (t.indexOf(MARQUE)) return Promise.resolve(t); return Promise.resolve().then(function () { var s = atob(t.slice(MARQUE.length).replace(/\s/g, '')), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return flux(u, new DecompressionStream('gzip')).text(); }); };
+  var ferme = function () { window.motelOuvert = false; $('transfert').hidden = true; $('tr-code').value = ''; $('tr-code').blur(); };
+  var recu = function (t) { if (!t || !t.trim()) { dit("Rien à coller. Copie d'abord ta partie dans l'autre version."); return; } decoder(t).then(function (j) { var o = JSON.parse(j); if (!o || !(o.s || o.etat)) throw 0; window.motelColle = j; ferme(); }).catch(function () { dit("Ce texte n'est pas une partie du Motel d'Adam. Copie-la à nouveau."); }); };
+  window.motelTransfert = function (partie) { window.motelColle = ''; window.motelOuvert = true; emporte = ''; dit(''); $('tr-copier').hidden = !partie; $('transfert').hidden = false; if (partie) coder(partie).then(function (c) { emporte = c; }); };
+  $('tr-fermer').onclick = ferme;
+  $('tr-coller').onclick = function () { if ($('tr-code').value.trim()) { recu($('tr-code').value); return; } var c = navigator.clipboard; if (!c || !c.readText) { dit("Appuie longtemps dans le cadre, puis touche « Coller »."); return; } c.readText().then(recu, function () { dit("L'iPhone a refusé. Appuie longtemps dans le cadre, puis touche « Coller »."); }); };
+  $('tr-code').addEventListener('input', function () { var v = this.value; if (v.length > 200) recu(v); });
+  $('tr-copier').onclick = function () { if (!emporte) return; var main = function () { $('tr-code').value = emporte; $('tr-code').select(); dit("Touche « Copier » dans le menu de l'iPhone."); }; if (!navigator.clipboard) { main(); return; } navigator.clipboard.writeText(emporte).then(function () { dit("Partie copiée. Ouvre l'autre version et colle-la."); }, main); };
+  // Pas de zoom, de menu ni de défilement pendant la partie (sauf dans ce panneau, où l'on doit pouvoir coller).
+  var panneau = function (e) { return e.target.closest && e.target.closest('#transfert'); };
+  ['gesturestart', 'contextmenu', 'dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { if (n === 'gesturestart' || !panneau(e)) e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (!panneau(e)) e.preventDefault(); }, { passive: false });
   // Quand on quitte la page, le jeu s'arrête aussitôt : on enregistre avant.
   document.addEventListener('visibilitychange', function () { if (jeu) ouvert(!document.hidden); if (document.hidden && jeu && fini) jeu.SendMessage('Demarrage', 'Quitter'); });
   if (!document.createElement('canvas').getContext('webgl2')) { echec("Ce navigateur n'affiche pas la 3D. Mets l'iPhone à jour, puis rouvre la page dans Safari."); return; }
   var config = {
-    dataUrl: 'Build/ab50bb77f62ad5ef954598f5d83e219f.data', frameworkUrl: 'Build/fa5e3d48e4d5cd38fa360c2eef92a061.framework.js', codeUrl: 'Build/5433fcb503b389616a34956cb2bc7f00.wasm',
+    dataUrl: 'Build/87f3d4a218820068b7ad25f3fee0761c.data', frameworkUrl: 'Build/d95d42def21c11f770007177020fc702.framework.js', codeUrl: 'Build/ff99273eb3feecade6f8ee3813b45ec7.wasm',
     streamingAssetsUrl: 'StreamingAssets', companyName: "Motel d'Adam", productName: "Motel d'Adam", productVersion: "0.1.0",
     // Deux pixels par point au plus : l'iPhone en a trois, mais le jeu y perdrait en fluidité.
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, window.motelLeger ? 1.5 : 2), matchWebGLToCanvasSize: true,
     showBanner: function (t, genre) { if (genre === 'error') echec('Le jeu a rencontré un problème : ' + String(t).slice(0, 180)); else console.warn(t); }
   };
-  var s = document.createElement('script'); s.src = 'Build/6323a3f6f69b120a5677320120f6279c.loader.js';
+  var s = document.createElement('script'); s.src = 'Build/a327398d884580d9cdeee5abc7eca04c.loader.js';
   s.onerror = function () { echec('Impossible de télécharger le jeu. Vérifie ta connexion.'); };
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) { $('avance').style.width = Math.round(p * 35) + '%'; if (p >= .9 && !tombe) parle('Le motel arrive…'); })

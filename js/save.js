@@ -4,6 +4,8 @@ const K = i => 'moteladam.' + i, sum = s => { let h = 2166136261; for (let i = 0
 const get = k => { try { const l = LS(); return l ? l.getItem(k) : mem[k]; } catch { return mem[k]; } }, put = (k, v) => { mem[k] = v; try { const l = LS(); l && l.setItem(k, v); return true; } catch { return false; } };
 export const pack = S => { const s = JSON.stringify(S, (k, v) => k === 'tr' ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v); return JSON.stringify({ v: VERSION, at: Date.now(), t: S.t, m: S.money, r: S.rep, c: sum(s), s }); };
 export const unpack = raw => { try { const o = JSON.parse(raw); if (!o || o.v > VERSION || sum(o.s) !== o.c) return null; return { ...o, S: JSON.parse(o.s) }; } catch { return null; } };
+// Une partie en un seul texte, à coller dans l'autre version du jeu.
+export const code = async raw => { if (!self.CompressionStream) return raw; const u = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return 'MOTEL1:' + btoa(s); };
 export const Save = {
   cloud: null, status: 'local',
   write(i, S) { const n = (+get(K(i) + '.n') || 0) ^ 1, raw = pack(S), ok = put(K(i) + '.' + n, raw) && !!unpack(get(K(i) + '.' + n)); if (ok) put(K(i) + '.n', String(n)); put('moteladam.last', String(i)); this.push(i, raw); return ok; },

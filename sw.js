@@ -1,5 +1,5 @@
 // Écrit par tools/hors-ligne.mjs, ne pas modifier à la main. Garde le jeu sur l'appareil pour jouer sans réseau.
-const PREFIX = 'motel-adam-', CACHE = PREFIX + 'a88e54f06397';
+const PREFIX = 'motel-adam-', CACHE = PREFIX + 'cb24b890eb6a';
 const FILES = [
  "css/fonts/oleo-script-latin-700-normal.woff2",
  "css/fonts/readex-pro-latin-wght-normal.woff2",
