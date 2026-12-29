@@ -1,0 +1,99 @@
+# Compile le jeu Unity en ligne : aucun ordinateur n'est nécessaire.
+# Secrets à créer dans Settings > Secrets and variables > Actions : UNITY_USERNAME et UNITY_PASSWORD (compte Unity gratuit).
+name: Unity
+on:
+  push:
+    branches: [unity]
+    paths: ['unity/**', '.github/workflows/unity.yml']
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Exporter aussi le projet iPhone"
+        type: boolean
+        default: true
+concurrency: { group: unity, cancel-in-progress: true }
+permissions: { contents: write }
+env:
+  IMAGE: unityci/editor:ubuntu-6000.3.31f1-ios-4
+jobs:
+  simulation:
+    name: Règles du jeu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet build -c Release -o /tmp/essai unity/Outils/TestSimulation/TestSimulation.csproj -v q
+      - name: Trois parties de 60 jours jouées automatiquement
+        run: |
+          for g in 11 12 13; do dotnet /tmp/essai/TestSimulation.dll 60 $g > /tmp/p$g.txt 2>&1 & p="$p $!"; done
+          r=0; for i in $p; do wait $i || r=1; done; tail -n 5 /tmp/p1?.txt; exit $r
+  unity:
+    name: Projet Unity
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      UNITY_USERNAME: ${{ secrets.UNITY_USERNAME }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Compte Unity présent ?
+        id: compte
+        run: |
+          if [ -z "$UNITY_USERNAME" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::warning title=Compte Unity manquant::Ajoute UNITY_USERNAME et UNITY_PASSWORD dans Settings > Secrets and variables > Actions, puis relance."
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else echo "pret=oui" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        if: steps.compte.outputs.pret == 'oui'
+      - name: Faire de la place
+        if: steps.compte.outputs.pret == 'oui'
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/share/dotnet /opt/hostedtoolcache/CodeQL & sudo docker image prune -af >/dev/null & wait
+          df -h / | tail -1
+      - uses: actions/cache@v4
+        if: steps.compte.outputs.pret == 'oui'
+        with:
+          path: unity/Library
+          key: library-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: library-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+      - name: Préparer, photographier et exporter
+        id: usine
+        if: steps.compte.outputs.pret == 'oui'
+        run: |
+          docker pull -q "$IMAGE"
+          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e EXPORT_IOS=${{ (github.event_name == 'push' || inputs.ios) && '1' || '0' }} -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
+      - name: Déposer les images et les journaux sur la branche unity-captures
+        if: always() && steps.compte.outputs.pret == 'oui'
+        run: |
+          sudo chown -R "$USER" sortie unity 2>/dev/null || true
+          rm -rf /tmp/c && mkdir /tmp/c && cd /tmp/c && git init -q -b unity-captures
+          cp -r "$GITHUB_WORKSPACE"/sortie/*.txt "$GITHUB_WORKSPACE"/sortie/captures . 2>/dev/null || true
+          for l in "$GITHUB_WORKSPACE"/sortie/*.log; do [ -f "$l" ] && tail -c 900000 "$l" | gzip -9 > "$(basename "$l").gz"; done
+          echo "Commit ${GITHUB_SHA}, étape Unity : ${{ steps.usine.outcome }}" > LISEZMOI.txt
+          git add -A && git -c user.name=usine -c user.email=usine@users.noreply.github.com commit -qm "Images de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" unity-captures
+      - name: Emballer le projet Xcode
+        if: steps.usine.outcome == 'success'
+        id: xcode
+        run: 'if [ -d sortie/ios ]; then tar -C sortie -czf ios.tgz ios; echo "pret=true" >> "$GITHUB_OUTPUT"; fi'
+      - uses: actions/upload-artifact@v4
+        if: steps.xcode.outputs.pret == 'true'
+        with: { name: projet-xcode, path: ios.tgz, retention-days: 5, compression-level: 0 }
+    outputs:
+      ios: ${{ steps.xcode.outputs.pret }}
+  iphone:
+    name: Compilation iPhone
+    needs: unity
+    if: needs.unity.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: projet-xcode }
+      - run: tar xzf ios.tgz && xcodebuild -version
+      - name: Compiler sans signature (vérifie que l'appli se construit)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build SYMROOT="$PWD/xc" 2>&1 | tail -60
+          du -sh xc/Release-iphoneos/*.app

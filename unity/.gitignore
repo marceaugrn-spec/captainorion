@@ -1,0 +1,19 @@
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/obj/
+/Build/
+/Captures/
+*.sln
+*.slnx
+# fabriqué par le projet lui-même (menu Motel > Tout préparer) : jamais édité à la main
+/Assets/Motel/Genere/
+/Assets/Motel/Genere.meta
+/Assets/AddressableAssetsData/
+/Assets/AddressableAssetsData.meta
+/Assets/StreamingAssets/
+/Assets/StreamingAssets.meta
+/*.csproj
+/Outils/**/bin/
+/Outils/**/obj/
