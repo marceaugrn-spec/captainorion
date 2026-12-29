@@ -137,6 +137,7 @@ export function colliders(S) {
   for (const x of [-7.4, -2.6, 2.6, 7.4]) for (const z of [1.4, -13.4]) out.push(box(x, z, .42, .42));
   for (const x of [-7.4, 7.4]) for (const z of [-3.5, -8.5]) out.push(box(x, z, .42, .42));
   for (const x of [-4, 4]) for (const z of [-1.2, -10.8]) out.push(box(x, z, 1.5, 1.5, low));
+  out.push(box(-2.1, 12.5, 1.2, .9), box(2.1, 12.5, 1.2, .9));                // pylônes du portail
   out.push(box(5.45, 9, .9, 3.6, low));                                       // banquette d'accueil
   out.push(box(-12, 4.55, 5, .75, low), box(-17.5, 6.2, .7, 2.6, low), box(-16.8, 10.9, 2.2, 1.5, low), box(-9.4, 11.4, 1.6, .8, low));
   for (const id of ROOM_IDS) if (built(R[id].req)) {
