@@ -1,0 +1,25 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+
+namespace Motel.Vue
+{
+    /// <summary>Seul composant posé dans la scène : charge le jeu par étapes, puis fait tourner la partie.</summary>
+    [DefaultExecutionOrder(-50)]
+    public class Demarrage : MonoBehaviour
+    {
+        public Catalogue catalogue; public Camera cam; public Light soleil; public UIDocument document; public Volume volume; public static bool Pret; Partie P;
+        IEnumerator Start()
+        {
+            Pret = false; Screen.sleepTimeout = SleepTimeout.NeverSleep; Application.targetFrameRate = 60; var ui = new Interface(document, catalogue); ui.Chargement(.08f, "Ouverture du motel"); yield return null; yield return null;
+            Shader.SetGlobalTexture("_MotelCouleurs", catalogue.couleurs); Shader.SetGlobalTexture("_MotelReliefs", catalogue.reliefs); P = new Partie(catalogue, cam, soleil, transform); ui.Chargement(.35f, "La neige recouvre la vallée"); yield return null;
+            P.ConstruireNature(); ui.Chargement(.6f, "Adam enfile sa parka"); yield return null; P.ui = ui; ui.Relier(P); P.Charger(Partie.Vitrine()); ui.Chargement(.85f, "Les lanternes s’allument"); yield return null; P.Titre(true); yield return P.Portraiturer(); ui.Chargement(1, "Bienvenue au motel !"); yield return null; ui.FinChargement(); System.GC.Collect(); Pret = true;
+        }
+        void Update() { if (!Pret) return; P.Avancer(Mathf.Min(.1f, Time.unscaledDeltaTime)); }
+        void OnApplicationPause(bool b) { if (P == null || !Pret) return; if (b) { P.Enregistrer(); P.entrees.Relacher(); P.ui.Relacher(); } }
+        void OnApplicationFocus(bool b) { if (!b && P != null && Pret) P.Enregistrer(); }
+        void OnApplicationQuit() { if (P != null && Pret) P.Enregistrer(); }
+        void OnDestroy() { if (P == null) return; P.entrees.Dispose(); P.traces?.Dispose(); Partie.Courante = null; }
+    }
+}
