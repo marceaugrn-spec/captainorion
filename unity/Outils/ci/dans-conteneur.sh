@@ -1,10 +1,9 @@
 #!/bin/bash
-# Exécuté DANS l'image Unity : active le compte gratuit, prépare le projet, fait les images et l'export iPhone, puis rend la licence.
+# Exécuté DANS l'image Unity : active le compte gratuit, prépare le projet, fait les images et l'export iPhone.
 # Les identifiants arrivent par l'environnement (secrets GitHub) et ne sont jamais affichés.
 set -uo pipefail
 D=/opt/unity/Editor/Data; CLIENT="$D/Resources/Licensing/Client/Unity.Licensing.Client"; P=/projet/unity; S=/projet/sortie; mkdir -p "$S"
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-rendre() { "$CLIENT" --deactivate-all --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD" >/dev/null 2>&1; }
 masquer() { python3 -c "
 import os,re,sys,urllib.parse as u
 t=sys.stdin.buffer.read().decode('utf-8','replace')
@@ -17,7 +16,7 @@ sys.stdout.write(t)" 2>/dev/null || sed "s/[^ ]*@[^ ]*/***/g"; }
 "$CLIENT" --activate-all --include-personal --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD" > /tmp/lic.txt 2>&1; code=$?
 [ $code -ne 0 ] && { masquer < /tmp/lic.txt | tail -15; }   # rien sur le compte quand tout va bien : les journaux du dépôt sont publics
 if [ $code -ne 0 ]; then echo "LICENCE : Unity a refusé l'activation (code $code)." | tee "$S/bilan.txt"; exit 3; fi
-trap rendre EXIT
+# La licence gratuite n'est pas rendue : toutes les machines de GitHub ont la même identité, la rendre couperait un autre travail en cours.
 unity() { # nom, méthode, délai, arguments…
   local nom=$1 methode=$2 delai=$3; shift 3
   echo "== $nom"; timeout "$delai" xvfb-run -a -s "-screen 0 1920x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath "$P" -buildTarget "${CIBLE:-iOS}" -executeMethod "$methode" -logFile - "$@" 2>&1 | masquer > "$S/$nom.log"; local c=${PIPESTATUS[0]}

@@ -49,7 +49,7 @@ jobs:
   unity:
     name: Projet Unity
     if: contains(needs.atelier.outputs.cibles, 'essai') || contains(needs.atelier.outputs.cibles, 'ios')
-    concurrency: { group: licence-unity, cancel-in-progress: true }   # une seule licence : un seul Unity à la fois
+    concurrency: { group: unity-essai, cancel-in-progress: true }
     needs: atelier
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -89,7 +89,7 @@ jobs:
         if: steps.compte.outputs.pret == 'oui'
         run: |
           docker pull -q "$IMAGE"
-          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e CIBLES="${{ needs.atelier.outputs.cibles }}" -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
+          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e CIBLES="$(echo "${{ needs.atelier.outputs.cibles }}" | sed "s/web//")" -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
       - name: Garder le travail d'Unity, même après un échec (l'essai suivant sera plus rapide)
         if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
         continue-on-error: true
@@ -137,9 +137,9 @@ jobs:
           du -sh xc/Release-iphoneos/*.app
   web:
     name: Version web
-    needs: [atelier, unity]   # après l'autre travail Unity : une seule licence à la fois
-    if: always() && needs.atelier.result == 'success' && needs.unity.result != 'cancelled' && contains(needs.atelier.outputs.cibles, 'web')
-    concurrency: { group: licence-unity, cancel-in-progress: true }
+    needs: atelier
+    if: contains(needs.atelier.outputs.cibles, 'web')
+    concurrency: { group: unity-web, cancel-in-progress: true }
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
