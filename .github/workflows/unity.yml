@@ -77,7 +77,8 @@ jobs:
       - name: Déballer les modèles
         if: steps.compte.outputs.pret == 'oui'
         run: tar xzf modeles.tgz && rm modeles.tgz && du -sh unity/Assets/Motel/Art
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cache
         if: steps.compte.outputs.pret == 'oui'
         with:
           path: unity/Library
@@ -89,6 +90,14 @@ jobs:
         run: |
           docker pull -q "$IMAGE"
           docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e EXPORT_IOS=${{ (github.event_name == 'push' || inputs.ios) && '1' || '0' }} -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
+      - name: Garder le travail d'Unity, même après un échec (l'essai suivant sera plus rapide)
+        if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
+        continue-on-error: true
+        run: sudo chown -R "$USER" unity/Library && du -sh unity/Library
+      - uses: actions/cache/save@v4
+        if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
+        continue-on-error: true
+        with: { path: unity/Library, key: "${{ steps.cache.outputs.cache-primary-key }}-${{ github.run_attempt }}" }
       - name: Déposer les images et les journaux sur la branche unity-captures
         if: always() && steps.compte.outputs.pret == 'oui'
         run: |

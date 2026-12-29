@@ -26,16 +26,6 @@ namespace Motel.Vue
     public class InfoBois { public float x, z; public int i; }
     public class InfosLot { public Dictionary<string, InfoPiece> pieces = new Dictionary<string, InfoPiece>(); public float[][] os, arbres, rochers; public InfoBois[] bois; }
 
-    /// <summary>Ensemble de modèles fabriqué par l'atelier (un fichier .piece).</summary>
-    public class LotDePieces : ScriptableObject
-    {
-        public Maillage[] maillages = Array.Empty<Maillage>(); [HideInInspector] public string infosJson = "{}";
-        Dictionary<string, Maillage> _parNom; InfosLot _infos;
-        public Maillage this[string nom] { get { if (_parNom == null) { _parNom = new Dictionary<string, Maillage>(maillages.Length); foreach (var m in maillages) _parNom[m.nom] = m; } return _parNom.TryGetValue(nom, out var r) ? r : null; } }
-        public InfosLot Infos => _infos ??= JsonConvert.DeserializeObject<InfosLot>(infosJson) ?? new InfosLot();
-        public InfoPiece Info(string nom) => Infos.pieces != null && Infos.pieces.TryGetValue(nom, out var p) ? p : null;
-    }
-
     /// <summary>Tout ce que le jeu utilise, réuni par l'usine (menu Motel, Tout préparer).</summary>
     public class Catalogue : ScriptableObject
     {
