@@ -31,7 +31,8 @@ namespace Motel.Vue
         public IEnumerator Portraiturer()
         {
             var t = new RenderTexture(384, 480, 24, RenderTextureFormat.ARGB32) { name = "portrait", antiAliasing = 4 }; var o = F.Vide("studio", monde); o.transform.position = new Vector3(0, 40, 700); var p = new Pantin(F, "adam", o.transform, 1); p.Animer(1, Pose.Debout); var c = F.Vide("appareil", o.transform).AddComponent<Camera>(); c.transform.localPosition = Repere.P(.22, 1.68, 1.75); c.transform.rotation = Quaternion.LookRotation(o.transform.TransformPoint(new Vector3(0, 1.58f, 0)) - c.transform.position); c.fieldOfView = 24; c.nearClipPlane = .1f; c.farClipPlane = 8; c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Repere.Hex("#22405f"); c.targetTexture = t; c.depth = -10;
-            yield return null; yield return new WaitForEndOfFrame(); portrait = t; c.enabled = false; Repere.Detruire(o); Accrocher();
+            var jour = Vitrine(); jour.t = 11 * 60; jour.flags.Remove("aurora"); jour.weather.k = "nuages"; ambiance.Avancer(jour, 0, Vector3.zero, false, true, 0);   // lumière douce de fin de matinée, le temps de la pose
+            yield return null; yield return new WaitForEndOfFrame(); portrait = t; c.enabled = false; Repere.Detruire(o); Accrocher(); ambiance.Avancer(G.S, 0, Vector3.zero, false, true, 1);
         }
         void Accrocher() { if (!portrait || motel == null) return; var q = motel.Portrait(); if (q == null) return; var r = F.Image(portrait, .68f, .85f, racine); r.transform.localRotation = q.Value.q; r.transform.localPosition = q.Value.p + q.Value.q * Vector3.forward * .03f; }
 

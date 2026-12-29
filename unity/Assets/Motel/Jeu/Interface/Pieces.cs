@@ -17,7 +17,7 @@ namespace Motel.Vue
         public static T Avec<T>(this T e, params object[] enfants) where T : VisualElement { Mettre(e, enfants); return e; }
         static void Mettre(VisualElement e, IEnumerable l) { foreach (var x in l) { if (x == null) continue; if (x is VisualElement v) e.Add(v); else if (x is string s) e.Add(T(s)); else if (x is IEnumerable q) Mettre(e, q); } }
         public static VisualElement B(string classes, params object[] enfants) { var e = new VisualElement { pickingMode = PickingMode.Ignore }.Classe(classes); Mettre(e, enfants); return e; }
-        public static Label T(string t, string classes = null) { var l = new Label(t) { pickingMode = PickingMode.Ignore, enableRichText = false }.Classe(classes); return l; }
+        public static Label T(string t, string classes = null) { var l = new Label(t) { pickingMode = PickingMode.Ignore, enableRichText = false }; l.ClearClassList(); return l.Classe(classes); }
         /// <summary>Texte en gras (police dédiée).</summary>
         public static Label G(string t, string classes = null) { var l = T(t, classes); if (gras) l.style.unityFontDefinition = FontDefinition.FromFont(gras); return l; }
         public static Label Titre(string t, string classes = null) { var l = T(t, classes); if (titre) l.style.unityFontDefinition = FontDefinition.FromFont(titre); return l; }
@@ -25,7 +25,7 @@ namespace Motel.Vue
 
         public static Button Bouton(string t, Action f, string classes = "cta", string icone = null, bool actif = true)
         {
-            var b = new Button().Classe("bt " + classes); b.text = ""; b.RemoveFromClassList("unity-button"); b.clicked += () => { clic?.Invoke(); f(); }; if (icone != null) b.Add(new Icone(icone, 20)); if (t != null) b.Add(G(t, "bt-t")); b.SetEnabled(actif); return b;
+            var b = new Button { text = "" }; b.ClearClassList(); b.Classe("bt " + classes); b.clicked += () => { clic?.Invoke(); f(); }; if (icone != null) b.Add(new Icone(icone, 20)); if (t != null) b.Add(G(t, "bt-t")); b.SetEnabled(actif); return b;
         }
         /// <summary>Bouton au contenu libre.</summary>
         public static Button Zone(string classes, Action f, params object[] enfants) { var b = Bouton(null, f, classes); Mettre(b, enfants); return b; }

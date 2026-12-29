@@ -21,7 +21,7 @@ namespace Motel.Vue
         public Func<int, Phase, Vector2, bool> interfaceTouche; /// <summary>Mode décoration : tous les doigts lui reviennent.</summary>
         public Action<int, Phase, Vector2> capture; public Action<Key, bool> touche; readonly Dictionary<int, Suivi> doigts = new Dictionary<int, Suivi>(); int manche = -1; Vector2 poussee; const int Souris = 9999;
         /// <summary>Pixels d'écran par point d'interface (3 sur un iPhone 16).</summary>
-        public static float Echelle => Mathf.Max(.5f, Screen.height / 393f);
+        public static float Echelle => Mathf.Max(.5f, Ecran.H / 393f);
         static readonly Key[] Suivies = { Key.E, Key.F, Key.G, Key.T, Key.V, Key.C, Key.R, Key.Space, Key.Enter, Key.Escape };
         public Entrees() { EnhancedTouchSupport.Enable(); }
         public void Dispose() => EnhancedTouchSupport.Disable();
@@ -44,7 +44,7 @@ namespace Motel.Vue
             float e = Echelle; if (ph == Phase.Debut)
             {
                 var d = doigts[id] = new Suivi { debut = p, avant = p }; if (interfaceTouche != null && interfaceTouche(id, ph, p)) { d.ui = true; return; } if (capture != null) { capture(id, ph, p); return; }
-                if (jeu && tactile && manche < 0 && p.x < Screen.width * .45f) { manche = id; d.manche = true; mancheOrigine = mancheTete = p; mancheVisible = true; } return;
+                if (jeu && tactile && manche < 0 && p.x < Ecran.L * .45f) { manche = id; d.manche = true; mancheOrigine = mancheTete = p; mancheVisible = true; } return;
             }
             if (!doigts.TryGetValue(id, out var s)) return; if (s.ui) interfaceTouche?.Invoke(id, ph, p);
             else if (s.manche) { var d = (p - s.debut) / (52 * e); if (d.sqrMagnitude > 1) d.Normalize(); poussee = d; mancheTete = s.debut + d * (38 * e); }

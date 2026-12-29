@@ -41,9 +41,9 @@ namespace Motel.Vue
         /// <summary>Marges de l'iPhone : Dynamic Island, coins arrondis, barre du bas.</summary>
         void Marges()
         {
-            var s = Screen.safeArea; if (s == zone && ecran.x == Screen.width && ecran.y == Screen.height) return; zone = s; ecran = new Vector2Int(Screen.width, Screen.height); float e = Entrees.Echelle; foreach (var v in new[] { sur, couche, menus?.interieur }) if (v != null) { v.style.paddingLeft = s.xMin / e; v.style.paddingRight = (Screen.width - s.xMax) / e; v.style.paddingTop = (Screen.height - s.yMax) / e; v.style.paddingBottom = s.yMin / e; } avis.style.top = (Screen.height - s.yMax) / e + 12;
+            var s = Ecran.Sur; if (s == zone && ecran.x == Ecran.L && ecran.y == Ecran.H) return; zone = s; ecran = new Vector2Int(Ecran.L, Ecran.H); float e = Entrees.Echelle; foreach (var v in new[] { sur, couche, menus?.interieur }) if (v != null) { v.style.paddingLeft = s.xMin / e; v.style.paddingRight = (Ecran.L - s.xMax) / e; v.style.paddingTop = (Ecran.H - s.yMax) / e; v.style.paddingBottom = s.yMin / e; } avis.style.top = (Ecran.H - s.yMax) / e + 12;
         }
-        Vector2 Panneau(Vector2 e) => racine.panel == null ? e : RuntimePanelUtils.ScreenToPanel(racine.panel, new Vector2(e.x, Screen.height - e.y));
+        Vector2 Panneau(Vector2 e) => racine.panel == null ? e : RuntimePanelUtils.ScreenToPanel(racine.panel, new Vector2(e.x, Ecran.H - e.y));
         public void Mode(string m) { mode = m; signature = ""; Lacher(); liste.Clear(); bool jeu = m == "pied" || m == "volant"; hud.style.display = jeu ? DisplayStyle.Flex : DisplayStyle.None; foreach (var b in ba) b.e.style.display = DisplayStyle.None; hud.EnableInClassList("volant", m == "volant"); panneauDeco?.Dessiner(); tempo = 0; }
 
         // ---------- doigts et clavier ----------
@@ -66,7 +66,7 @@ namespace Motel.Vue
         }
         void Presser(BoutonActe b)
         {
-            var a = b.a; if (a == null || tenu != null || Ouverte || P.Dort) return; if (a.duree <= 0) { P.sons.Jouer("clic"); a.faire(); signature = ""; return; } tenu = b; tTenu = 0; b.e.AddToClassList("appui"); double? f = a.face ?? (U.Hypot(a.x - P.adam.x, a.z - P.adam.z) > .05 ? Math.Atan2(a.x - P.adam.x, a.z - P.adam.z) : (double?)null); P.adam.geste = new Geste { pose = a.pose, objet = a.objet, face = P.adam.vehicule != null ? null : f, duree = 1e9f, nom = a.nom };
+            var a = b.a; if (a == null || tenu != null || Ouverte || P.Dort) return; if (a.duree <= 0) { P.sons.Jouer("clic"); a.faire(); signature = ""; return; } tenu = b; tTenu = 0; b.e.AddToClassList("appui"); double? f = a.face ?? (U.Hypot(a.x - P.adam.x, a.z - P.adam.z) > .05 ? Math.Atan2(a.x - P.adam.x, a.z - P.adam.z) : (double?)null); if (P.adam.vehicule == null) P.adam.geste = new Geste { pose = a.pose, objet = a.objet, face = f, duree = 1e9f, nom = a.nom };
         }
         public void Lacher() { if (tenu == null) return; tenu.e.RemoveFromClassList("appui"); tenu.plein.style.width = 0; tenu = null; if (P.adam != null && !P.activites.EnPeche) P.adam.geste = null; signature = ""; }
         void Tenir(float dt) { if (tenu == null) return; var a = tenu.a; tTenu += dt; tenu.plein.style.width = Length.Percent(Mathf.Min(1, tTenu / a.duree) * 100); if (tTenu < a.duree) return; a.faire(); if (tenu == null) return; if (a.repete) tTenu = 0; else Lacher(); }
