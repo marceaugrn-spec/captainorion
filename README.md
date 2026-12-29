@@ -36,6 +36,7 @@ Le serveur doit tourner sur le port 8123 pour les tests dans le navigateur (Play
 node tests/sim.mjs 60 1     # 60 jours de jeu simulés
 node tests/e2e.mjs          # parcours complets : accueil, ménage, stock, conduite, restaurant, sauvegarde…
 node tests/touch.mjs        # vrais gestes tactiles, taille iPhone 16
+node tests/cloud.mjs        # sauvegarde en ligne, avec une fausse base
 ```
 
 Licences : Three.js (MIT), polices Rakkas et Readex Pro (OFL), voir `vendor/` et `css/fonts/`.
