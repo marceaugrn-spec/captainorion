@@ -18,7 +18,7 @@ Shader "Motel/Verre"
             half _Lampe, _Givre;
             CBUFFER_END
             struct E { float4 p : POSITION; half4 n : NORMAL; float2 uv : TEXCOORD0; };
-            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; float2 uv : TEXCOORD2; half ciel : TEXCOORD3; };
+            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; float2 uv : TEXCOORD2; centroid half ciel : TEXCOORD3; };
             P Sommet(E i) { P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.uv = i.uv; o.ciel = CielDynamique(_WorldSpaceCameraPos); return o; }
             half4 Pixel(P i, bool face : SV_IsFrontFace) : SV_Target
             {

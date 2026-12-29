@@ -118,6 +118,7 @@ half3 Brume(half3 c, float3 p, half ciel, half3 V)
 
 half4 Eclairer(Matiere m, float3 p, half3 N, half3 V)
 {
+    m.ciel = saturate(m.ciel); m.occ = saturate(m.occ); m.lampe = clamp(m.lampe, 0, 16);   // au bord d'un triangle très fin, les valeurs interpolées sortent de leurs limites
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     float4 sc = ComputeScreenPos(TransformWorldToHClip(p));
 #else
@@ -136,6 +137,6 @@ half4 Eclairer(Matiere m, float3 p, half3 N, half3 V)
     half creux = saturate(pow(nv + m.occ, exp2(-16 * a - 1)) - 1 + m.occ);   // un creux ne reflète pas le ciel
     half3 c = dif * lum + eclat + env * Renvoi(F0, r, nv) * creux + m.emission;
     c += m.neige * _MotelForce.w * Paillettes(p, N, V, l.direction, dist) * (l.color * ombre * 9 + m.lampe * 5);
-    return half4(Brume(c, p, m.ciel, V), 1);
+    return half4(clamp(Brume(c, p, m.ciel, V), 0, 60), 1);   // aucun pixel ne peut éblouir tout l'écran
 }
 #endif

@@ -1,0 +1,17 @@
+Matières tirées de Poly Haven (polyhaven.com), licence CC0 1.0 (domaine public) :
+bardage : blue_painted_planks
+lambris : wood_floor_worn
+bois : oak_wood_planks
+pin : wood_planks
+plancher : wood_floor
+bardeaux : roof_slates_02
+ecorce : pine_bark
+pierre : stone_wall
+platre : painted_plaster_wall
+ardoise : stone_tiles_02
+gres : floor_tiles_04
+roche : rock_face_03
+beton : concrete_floor_02
+tassee : snow_field_aerial
+cuir : leather_white
+fourrure : curly_teddy_natural

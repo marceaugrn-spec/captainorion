@@ -21,7 +21,7 @@ Shader "Motel/Terrain"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM
             struct E { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; };
-            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half4 c : TEXCOORD2; half ciel : TEXCOORD3; };
+            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; centroid half4 c : TEXCOORD2; centroid half ciel : TEXCOORD3; };
             P Sommet(E i) { P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.c = i.c; o.ciel = CielDynamique(o.p + float3(0, .1, 0)); return o; }
             half4 Pixel(P i) : SV_Target
             {

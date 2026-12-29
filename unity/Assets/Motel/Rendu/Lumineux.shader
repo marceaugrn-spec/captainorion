@@ -21,7 +21,7 @@ Shader "Motel/Lumineux"
             float4 _BaseMap_ST; half4 _Teinte; half _Repos, _Lampe, _Fenetre;
             CBUFFER_END
             struct E { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; half4 info : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half4 c : TEXCOORD2; float2 uv : TEXCOORD3; half ciel : TEXCOORD4; };
+            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; centroid half4 c : TEXCOORD2; float2 uv : TEXCOORD3; centroid half ciel : TEXCOORD4; };
             P Sommet(E i)
             {
                 UNITY_SETUP_INSTANCE_ID(i); P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.c = i.c; o.uv = i.uv;

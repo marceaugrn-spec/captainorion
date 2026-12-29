@@ -12,7 +12,7 @@ namespace Motel.Vue
         /// <summary>Couleurs selon la hauteur du soleil : de la nuit noire au plein jour.</summary>
         static readonly Cle[] Cles = {
             K(-1, "#070c1a", "#182338", "#b4c4e0", "#38465f", "#2b3547"), K(-.18, "#0e1a38", "#2f3f66", "#b0c3e6", "#465780", "#39465f"), K(-.03, "#2b3f86", "#e08c7c", "#ff9a62", "#8f96c8", "#77809f"),
-            K(.1, "#4a7cc2", "#f6caa8", "#ffbd86", "#b4c6ea", "#a3adc6"), K(.36, "#3a7fcb", "#dce8f1", "#ffe9ca", "#cadef7", "#b8c5d8"), K(1, "#2c74c4", "#d6e6f2", "#fff5e4", "#d8e8fb", "#c4d2e4") };
+            K(.1, "#4a7cc8", "#f3cdbd", "#ffc79a", "#b0c6f0", "#a1aecb"), K(.36, "#3a7fcb", "#dce8f1", "#ffe9ca", "#cadef7", "#b8c5d8"), K(1, "#2c74c4", "#d6e6f2", "#fff5e4", "#d8e8fb", "#c4d2e4") };
         static readonly Dictionary<string, float> Nuages = new Dictionary<string, float> { ["nuages"] = .8f, ["neige"] = .85f, ["forte"] = 1, ["tempete"] = 1, ["brume"] = .5f, ["vent"] = .32f }, Poudre = new Dictionary<string, float> { ["tempete"] = .95f, ["forte"] = .6f, ["brume"] = .78f, ["vent"] = .34f, ["neige"] = .28f };
         static readonly Color Blanc = Repere.Hex("#dbe5ef").linear, Gris = Repere.Hex("#9aa5b4").linear, Vert = Repere.Hex("#2f8f78").linear;
         static int Id(string n) => Shader.PropertyToID(n);

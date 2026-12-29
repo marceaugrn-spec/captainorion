@@ -6,7 +6,7 @@ CBUFFER_END
 
 float4 _MotelVent;   // xy : direction, z : force, w : temps
 struct Entree { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; half4 info : TEXCOORD1; half4 lampe : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
-struct Passage { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half4 c : TEXCOORD2; float2 uv : TEXCOORD3; nointerpolation half4 mat : TEXCOORD4; half4 l : TEXCOORD5; };
+struct Passage { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; centroid half4 c : TEXCOORD2; float2 uv : TEXCOORD3; nointerpolation half4 mat : TEXCOORD4; centroid half4 l : TEXCOORD5; };
 
 float3 Vent(float3 p, float y) { float s = _Vent * y * y; p.xz += _MotelVent.xy * (s * _MotelVent.z * (sin(_MotelVent.w * 2.6 + p.x * .9 + p.z * .7) * .6 + sin(_MotelVent.w * 6.1 + p.x * 4) * .25 + .7)); return p; }
 Passage Sommet(Entree i)

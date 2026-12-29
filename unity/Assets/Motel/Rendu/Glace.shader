@@ -21,7 +21,7 @@ Shader "Motel/Glace"
             half4 _Teinte, _Fond; float4 _Coule; float _Couche, _Echelle; half _Relief, _Brillance, _Profondeur, _Lampe;
             CBUFFER_END
             struct E { float4 p : POSITION; half4 n : NORMAL; };
-            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half ciel : TEXCOORD2; };
+            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; centroid half ciel : TEXCOORD2; };
             P Sommet(E i) { P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.ciel = CielDynamique(o.p); return o; }
             half4 Pixel(P i, bool face : SV_IsFrontFace) : SV_Target
             {

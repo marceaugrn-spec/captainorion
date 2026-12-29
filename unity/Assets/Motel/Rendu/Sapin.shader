@@ -26,7 +26,7 @@ Shader "Motel/Sapin"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM
             struct E { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half4 c : TEXCOORD2; float2 uv : TEXCOORD3; half3 nuance : TEXCOORD4; };
+            struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; centroid half3 n : TEXCOORD1; centroid half4 c : TEXCOORD2; float2 uv : TEXCOORD3; centroid half3 nuance : TEXCOORD4; };
             P Sommet(E i) { UNITY_SETUP_INSTANCE_ID(i); P o; o.p = Balancer(TransformObjectToWorld(i.p.xyz), i.c.b); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.c = i.c; o.uv = i.uv; float2 k = frac(sin(float2(dot(UNITY_MATRIX_M._m03_m23, float2(12.9, 78.2)), dot(UNITY_MATRIX_M._m03_m23, float2(39.3, 11.1)))) * 43758.5); o.nuance = lerp(.82, 1.1, k.x) * lerp(half3(1.05, 1, .9), half3(.92, 1, 1.05), k.y); return o; }
             half4 Pixel(P i) : SV_Target
             {

@@ -15,8 +15,8 @@ namespace Motel.Vue
         static Vue V(float ex, float co, float sa, float te, float ti, string om, string lu, float ba, float ha, float se, float vi) => new Vue { expo = ex, contraste = co, saturation = sa, temperature = te, teinte = ti, ombres = Repere.Hex(om), lumieres = Repere.Hex(lu), balance = ba, halo = ha, seuil = se, vignette = vi };
         static readonly Vue
             Jour = V(.05f, 14, 10, -3, 0, "#74808f", "#87837b", 0, .32f, 1.15f, .16f),
-            Dore = V(.08f, 14, 14, 12, 3, "#66789a", "#9c876a", 10, .55f, 1.0f, .22f),
-            Bleue = V(.25f, 10, 8, -10, 2, "#5f75a4", "#8b8590", 5, .55f, .95f, .24f),
+            Dore = V(.08f, 14, 8, 1, 2, "#647a9e", "#92867a", 5, .55f, 1.0f, .22f),
+            Bleue = V(.3f, 10, -6, -3, 0, "#68799c", "#8b8590", 5, .55f, .95f, .24f),
             Nuit = V(.55f, 12, -8, -5, 0, "#687893", "#8f877a", -5, .6f, .9f, .26f),
             Aurore = V(.5f, 12, 4, -5, -4, "#5a7a98", "#7f8c80", -5, .75f, .85f, .26f),
             Blizzard = V(.1f, -4, -24, -6, 0, "#7a838f", "#7f8388", 0, .5f, 1.0f, .2f),

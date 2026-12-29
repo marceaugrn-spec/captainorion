@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fabrique les textures du jeu (toutes originales, sans image extérieure).
+"""Fabrique les textures du jeu (calculées, sauf celles de Scans/ : photographies CC0 préparées par scans.py).
 Pour chaque matière : _c couleur, _n relief (normal map OpenGL), _m masque (R = occlusion, V = brillance, B = part teintée par le modèle).
 Usage : python3 textures.py [dossier] [matière…]"""
-import sys, os, math, numpy as np
+import sys, os, math, shutil, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFilter
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Assets/Motel/Art/Textures~')
@@ -191,7 +191,9 @@ M = {k[4:]: v for k, v in list(globals().items()) if k.startswith('mat_') and k 
 M['pin'] = lambda: mat_bois('pin', 31, 7, [(0, '#f0d3a2'), (.4, '#dcb27c'), (.75, '#c08f59'), (1, '#99683c')], .34, 2, 3, .22, 24, 10)
 M['plancher'] = lambda: mat_bois('plancher', 34, 8, [(0, '#a58a6d'), (.4, '#856b51'), (.75, '#644d39'), (1, '#443224')], .3, 2, 4, .12, 28, 9)
 M['bois'] = lambda: mat_bois('bois', 37, 5, [(0, '#f6e6cb'), (.45, '#e0c59e'), (.8, '#c4a077'), (1, '#9c7650')], .26, 0, 3, .1, 22, 5)
-def faire(k): M[k](); return k
+SCANS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Scans')   # matières photographiées préparées par scans.py
+for k in {f[:-6] for f in (os.listdir(SCANS) if os.path.isdir(SCANS) else []) if f.endswith('_c.jpg')}: M[k] = lambda k=k: [shutil.copyfile(f'{SCANS}/{k}_{s}.jpg', os.path.join(OUT, f'{k}_{s}.jpg')) for s in 'cnm']
+def faire(k): os.makedirs(OUT, exist_ok=True); M[k](); return k
 if __name__ == '__main__':
     L = sys.argv[2:] or list(M)
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 2)) as ex:

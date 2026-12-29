@@ -15,7 +15,7 @@ namespace Motel.Editeur
     /// </summary>
     static class Textures
     {
-        public static readonly string[] Couches = { "uni", "bardage", "bois", "pin", "plancher", "rondins", "bardeaux", "ecorce", "pierre", "platre", "faience", "ardoise", "gres", "roche", "beton", "neige", "tassee", "glace", "parka", "tricot", "jean", "cuir", "fourrure", "peau", "metal", "eau" };
+        public static readonly string[] Couches = { "uni", "bardage", "bois", "pin", "plancher", "rondins", "bardeaux", "ecorce", "pierre", "platre", "faience", "ardoise", "gres", "roche", "beton", "neige", "tassee", "glace", "parka", "tricot", "jean", "cuir", "fourrure", "peau", "metal", "eau", "lambris" };
         const string Source = "Assets/Motel/Art/Textures~/";
 
         static Color32[] Lire(string fichier, int taille, bool lineaire)
