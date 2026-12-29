@@ -8,7 +8,7 @@ export const Offline = {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }), w = reg.installing;
       if (w && !reg.active) w.addEventListener('statechange', () => { if (w.state === 'redundant' && !reg.active) this.state = 'erreur'; });
-      await navigator.serviceWorker.ready; this.state = 'pret'; if (this.installed && navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+      await navigator.serviceWorker.ready; this.state = 'pret'; if (!w) reg.update().catch(() => { }); if (this.installed && navigator.storage && navigator.storage.persist) await navigator.storage.persist();
     } catch { if (this.state !== 'pret') this.state = 'erreur'; }
   },
   text() {

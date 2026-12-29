@@ -1,9 +1,7 @@
 // Écrit par tools/hors-ligne.mjs, ne pas modifier à la main. Garde le jeu sur l'appareil pour jouer sans réseau.
-const PREFIX = 'dar-adam-', CACHE = PREFIX + '7e9860ccf8b5';
+const PREFIX = 'motel-adam-', CACHE = PREFIX + 'a88e54f06397';
 const FILES = [
- "css/fonts/rakkas-arabic-400-normal.woff2",
- "css/fonts/rakkas-latin-400-normal.woff2",
- "css/fonts/readex-pro-arabic-wght-normal.woff2",
+ "css/fonts/oleo-script-latin-700-normal.woff2",
  "css/fonts/readex-pro-latin-wght-normal.woff2",
  "css/style.css",
  "icons/icone-180.png",
@@ -40,12 +38,14 @@ const FILES = [
  "js/ui/ui.js",
  "js/view/actors.js",
  "js/view/animals.js",
+ "js/view/cold.js",
  "js/view/furniture.js",
  "js/view/human.js",
  "js/view/kit.js",
  "js/view/materials.js",
+ "js/view/motel.js",
+ "js/view/parts.js",
  "js/view/places.js",
- "js/view/riad.js",
  "js/view/sky.js",
  "js/view/terrain.js",
  "js/view/vehicles.js",

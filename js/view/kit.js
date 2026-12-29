@@ -22,7 +22,7 @@ export class Kit {
   cyl(rt, rb, h, x, y, z, col, o = {}) { const s = o.seg || 12, k = `cy${(rt / (rb || 1)).toFixed(2)}${rb ? '' : 'i'},${s}${o.open ? 'o' : ''}`, m = rb || rt; return this.geo(geo(k, () => new THREE.CylinderGeometry(rb ? rt / rb : 1, rb ? 1 : 0, 1, s, 1, !!o.open)), x, y, z, col, { ...o, sx: m * (o.fx || 1), sy: h, sz: m * (o.fz || 1) }); }
   sph(rx, ry, rz, x, y, z, col, o = {}) { const s = o.seg || 10; return this.geo(geo('sp' + s, () => new THREE.SphereGeometry(1, s, Math.max(4, Math.round(s * .7)))), x, y, z, col, { ...o, sx: rx, sy: ry, sz: rz }); }
   dome(rx, ry, rz, x, y, z, col, o = {}) { const s = o.seg || 12; return this.geo(geo('do' + s, () => new THREE.SphereGeometry(1, s, Math.round(s / 2.5), 0, Math.PI * 2, 0, Math.PI / 2)), x, y, z, col, { ...o, sx: rx, sy: ry, sz: rz }); }
-  tor(R, r, x, y, z, col, o = {}) { const s = o.seg || 20, a = o.arc || Math.PI * 2, k = `to${(r / R).toFixed(3)},${s},${a.toFixed(2)}`; return this.geo(geo(k, () => new THREE.TorusGeometry(1, r / R, 6, s, a)), x, y, z, col, { ...o, sx: R, sy: R, sz: R }); }
+  tor(R, r, x, y, z, col, o = {}) { const s = o.seg || 20, a = o.arc || Math.PI * 2, k = `to${(r / R).toFixed(3)},${s},${a.toFixed(2)}`; return this.geo(geo(k, () => new THREE.TorusGeometry(1, r / R, 6, s, a)), x, y, z, col, { ...o, sx: o.sx ?? R, sy: o.sy ?? R, sz: R }); }
   lathe(pts, x, y, z, col, o = {}) { return this.geo(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), o.seg || 14), x, y, z, col, o); }
   tube(pts, r, col, o = {}) { return this.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), !!o.closed), o.n || pts.length * 4, r, o.seg || 5, !!o.closed), 0, 0, 0, col, o); }
   build() {

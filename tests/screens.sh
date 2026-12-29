@@ -1,7 +1,7 @@
 #!/bin/sh
 # Captures d'écran des interfaces principales, en parallèle : tests/screens.sh dossier
 cd "$(dirname "$0")/.."; O=$1; L="852 393"; P="393 852"; G="W.start(null,1);const S=W.G.S;"
-r() { timeout 55 node tests/play.mjs $1 $2 $O/$3.png "$G$4" | grep -v "prêt\|erreurs: 0" ; }
+r() { timeout 50 node tests/play.mjs $1 $2 $O/$3.png "$G$4" | grep -v "prêt\|erreurs: 0" ; }
 A="for(let i=0;i<400&&!W.G.front();i++)sim(1);tp(-4.3,8,1.57);await wait(900);"
 r $L s1 "$A" & r $L s2 "$A W.ui.press(0);await wait(300)" & r $L s3 "sim(400);W.ui.open();await wait(300)" & r $L s4 "sim(700);W.ui.open('resa');await wait(300)" & wait
 r $L s5 "W.build.start('101');await wait(500);W.build.pick('plante');await wait(300)" & r $L s6 "const v=S.veh[0];W.pl.enter(v);v.x=30;v.z=41;v.ry=1.57;W.pl.yaw=1.57;W.input.sy=1;await wait(2500)" & r $P s7 "$A" & r $P s8 "sim(500);W.ui.open('travaux');await wait(300)" & wait

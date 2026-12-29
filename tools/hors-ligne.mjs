@@ -5,7 +5,7 @@ const args = process.argv.slice(2), check = args.includes('--check'), root = pat
 const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]);
 const files = ['index.html', 'manifest.webmanifest', ...['css', 'icons', 'js', 'vendor'].flatMap(walk).filter(f => /\.(js|css|woff2|png)$/.test(f))].sort(), H = crypto.createHash('sha256');
 const code = (version, list) => `// Écrit par tools/hors-ligne.mjs, ne pas modifier à la main. Garde le jeu sur l'appareil pour jouer sans réseau.
-const PREFIX = 'dar-adam-', CACHE = PREFIX + '${version}';
+const PREFIX = 'motel-adam-', CACHE = PREFIX + '${version}';
 const FILES = ${JSON.stringify(list, null, 1)};
 const abs = f => new URL(f, self.location).href;
 

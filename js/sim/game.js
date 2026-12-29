@@ -18,7 +18,7 @@ export class Game {
     if (dayOf(S.t) !== d0) this.closeDay(d0);
     if (h0 < 6 && hourOf(S.t) >= 6) this.morning(dayOf(S.t));
     this.stepGuests(dt); this.stepStaff(dt);
-    if ((this.slow += dt) >= 1) { const e = this.slow; this.slow = 0; this.stepOrders(e); this.stepBookings(e); this.stepRooms(e); this.stepSand(e); this.stepFood(); this.stepProjects(); this.stepWeather(e); this.stepEvents(); this.stepGoals(); }
+    if ((this.slow += dt) >= 1) { const e = this.slow; this.slow = 0; this.stepOrders(e); this.stepBookings(e); this.stepRooms(e); this.stepSnow(e); this.stepFood(); this.stepProjects(); this.stepWeather(e); this.stepEvents(); this.stepGoals(); }
   }
   run(min, h = .25) { for (let i = 0; i < min / h; i++) this.step(h); }
 }

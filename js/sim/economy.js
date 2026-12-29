@@ -18,11 +18,11 @@ export const Economy = {
     const h = hourOf(S.t); let eta = S.t + rnd(120, 200); const eh = hourOf(eta); if (eh > 20 || eh < 7) eta = (dayOf(S.t) + (h > 7 ? 1 : 0)) * 1440 + 7.5 * 60 + rnd(40);
     S.orders.push({ id: S.nextId++, cart: { ...cart }, eta, st: 'route' }); return true;
   },
-  buyDirect(k, n) { const p = Math.round(PRODUCTS[k].price * PRODUCTS[k].unit * .88) * n; if (!this.can(p)) return false; this.pay(-p, 'Achats', `${n} × ${PRODUCTS[k].name} au souk`); return true; },
+  buyDirect(k, n) { const p = Math.round(PRODUCTS[k].price * PRODUCTS[k].unit * .88) * n; if (!this.can(p)) return false; this.pay(-p, 'Achats', `${n} × ${PRODUCTS[k].name} au magasin`); return true; },
   buyVehicle(k) { const S = this.S, d = VEHICLES[k], p = VEH_SPOTS.find(q => !S.veh.some(v => Math.hypot(v.x - q.x, v.z - q.z) < 3.4)); if (!p || !this.can(d.price)) return false; this.pay(-d.price, 'Véhicules', d.name); S.veh.push({ id: S.nextId++, k, x: p.x, z: p.z, ry: p.ry, fuel: d.tank * .6, hp: 100, cargo: {} }); this.emit('veh'); return true; },
   sellVehicle(id) { const S = this.S, v = S.veh.find(q => q.id === id); if (!v || S.veh.length < 2 || this.driving === id || Object.keys(v.cargo).length) return false; this.pay(VEHICLES[v.k].price * .5 * (.5 + v.hp / 200), 'Véhicules', `Vente : ${VEHICLES[v.k].name}`); S.veh = S.veh.filter(q => q !== v); this.emit('veh'); return true; },
   stepOrders(dt) {
-    const S = this.S, bad = S.weather.k === 'tempete' || this.sandAvg() > .72;
+    const S = this.S, bad = S.weather.k === 'tempete' || this.snowAvg() > .72;
     for (const o of S.orders) {
       if (o.st === 'route') { if (bad) { o.late = 1; o.eta += dt; } if (S.t >= o.eta) { o.st = 'arrive'; o.x = -210; o.z = 42; o.u = 0; } }
       else if (o.st === 'arrive') { if ((o.u += dt * 9) >= 260) { o.st = 'decharge'; o.w = 12; this.note('Livraison arrivée : range les caisses dans la réserve.', 'box'); for (const k in o.cart) for (let i = 0; i < o.cart[k]; i++) this.dropCrate(k); } }
@@ -44,7 +44,7 @@ export const Economy = {
   stepProjects() {
     const S = this.S; for (const p of S.projects) if (S.t >= p.end) {
       p.done = 1; S.built[p.k] = 1; const id = BUILDS[p.k].room;
-      if (id) { const r = S.rooms[id]; r.open = true; r.st = 'libre'; r.furn = defaultFurniture(id); if (ROOMS[id].type !== 'std') { r.floor = 'bejmat'; r.wall = 'ocre'; } for (const c in r.d) r.d[c] = 0; }
+      if (id) { const r = S.rooms[id]; r.open = true; r.st = 'libre'; r.furn = defaultFurniture(id); if (ROOMS[id].type !== 'std') { r.floor = 'pin'; r.wall = 'lambris'; } for (const c in r.d) r.d[c] = 0; }
       this.note(`Chantier terminé : ${BUILDS[p.k].name}.`, 'hammer'); this.relayout();
     }
     if (S.projects.some(p => p.done)) S.projects = S.projects.filter(p => !p.done);
@@ -60,7 +60,7 @@ export const Economy = {
     const open = Object.values(S.rooms).filter(r => r.open), occ = open.filter(r => r.guest).length / open.length;
     S.days.push({ d, inc, out, occ, rep: S.rep, cats: S.today, money: S.money }); if (S.days.length > 60) S.days.shift(); S.today = {};
     if ((d + 1) % DAYS_PER_SEASON === 0) { const l = S.days.slice(-DAYS_PER_SEASON); S.months.push({ m: Math.floor(d / DAYS_PER_SEASON), inc: l.reduce((a, b) => a + b.inc, 0), out: l.reduce((a, b) => a + b.out, 0), occ: l.reduce((a, b) => a + b.occ, 0) / l.length }); this.note('Le bilan mensuel est disponible dans Banque.', 'bank'); }
-    this.note(`Bilan du jour : ${inc - -out >= 0 ? '+' : ''}${inc + out} DH.`, 'bank');
+    this.note(`Bilan du jour : ${inc - -out >= 0 ? '+' : ''}${inc + out} kr.`, 'bank');
     if (S.money < 0) this.note('Compte à découvert : 5 % d’agios par jour.', 'bank'), this.pay(S.money * .05, 'Prêt', 'Agios');
   },
 };

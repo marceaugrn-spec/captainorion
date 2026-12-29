@@ -1,11 +1,11 @@
 // IA des clients : arrivée en voiture, file, chambre, besoins, demandes, départ, avis.
 import { PROFILES, TYPES, WEATHER, RECIPES } from '../data.js';
-import { ROOMS, P, SPOTS, PATIO_SEATS, POOL_SEATS, HAMMAM_SEATS, TABLES, cleanSpot } from '../layout.js';
-import { rnd, irnd, pick, clamp, dayOf, hourOf, outTemp, wpick } from './state.js';
+import { ROOMS, P, SPOTS, COUR_SEATS, POOL_SEATS, SAUNA_SEATS, TABLES, cleanSpot } from '../layout.js';
+import { rnd, irnd, pick, clamp, dayOf, hourOf, wpick } from './state.js';
 
 const mkPath = pts => { let len = 0; const seg = [0]; for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(len); } return { pts, seg, len }; };
 export const onPath = (p, u, out) => { u = clamp(u, 0, p.len); let i = 1; while (i < p.seg.length - 1 && p.seg[i] < u) i++; const a = p.pts[i - 1], b = p.pts[i], d = p.seg[i] - p.seg[i - 1] || 1, k = (u - p.seg[i - 1]) / d; out.x = a[0] + (b[0] - a[0]) * k; out.z = a[1] + (b[1] - a[1]) * k; const r = Math.atan2(b[0] - a[0], b[1] - a[1]); if (out.ry === undefined) out.ry = r; let dr = r - out.ry; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); out.ry += dr * .16; return out; };
-export const REQS = { serviettes: { t: 'voudrait des serviettes propres', item: 'serviettes' }, the: { t: 'aimerait un thé à la menthe', item: 'the' }, eau: { t: "demande une bouteille d'eau", item: 'eau' } };
+export const REQS = { serviettes: { t: 'voudrait des serviettes propres', item: 'serviettes' }, chocolat: { t: 'aimerait un chocolat chaud', item: 'chocolat' }, eau: { t: "demande une bouteille d'eau", item: 'eau' } };
 
 export const Guests = {
   mood(g, v, why) { v *= v < 0 ? 1 / PROFILES[g.prof].pat ** .5 : 1; g.sat = clamp(g.sat + v, 0, 100); if (Math.abs(v) >= 1.5) { const l = g.log.find(x => x.w === why); l ? l.v += v : g.log.push({ w: why, v }); } if (Math.abs(v) >= 3) this.emit('mood', g, v); },
@@ -46,8 +46,8 @@ export const Guests = {
   vacate(g) { const S = this.S, r = S.rooms[g.room]; if (!r) return; r.guest = null; r.light = 0; r.wear = clamp(r.wear + .03); this.dirty(g.room, .45 + g.party * .1); this.emit('room', g.room); },
   rate(g, stars, txt) {
     const S = this.S, L = g.log.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), good = L.filter(x => x.v > 0)[0], bad = L.filter(x => x.v < 0)[0];
-    const G = { accueil: "Accueil d'Adam au top, on se sent attendu.", prix: 'Excellent rapport qualité-prix.', propreté: 'Chambre impeccable.', confort: 'Chambre superbe et très confortable.', repas: 'La table vaut le détour à elle seule.', service: 'Toujours quelqu’un pour aider.', calme: 'Le patio au son de la fontaine, un bonheur.', hammam: 'Le hammam est une merveille.', piscine: 'Piscine parfaite après les dunes.', excursion: 'Excursion inoubliable dans le désert.', départ: 'Départ sans attendre.' };
-    const B = { accueil: 'Trop d’attente à la réception.', prix: 'Trop cher pour ce que c’est.', propreté: 'Chambre pas assez propre.', confort: 'Chambre trop sommaire.', repas: 'Difficile de manger sur place.', service: 'Ma demande est restée sans réponse.', température: 'Impossible de dormir avec cette chaleur ou ce froid.', panne: 'Des équipements en panne dans la chambre.', sable: 'Du sable partout devant le riad.', départ: 'Attente interminable au départ.', courant: 'Coupure de courant pénible.' };
+    const G = { accueil: "Accueil d'Adam au top, on se sent attendu.", prix: 'Excellent rapport qualité-prix.', propreté: 'Chambre impeccable.', confort: 'Chambre superbe et très confortable.', repas: 'La table vaut le détour à elle seule.', service: 'Toujours quelqu’un pour aider.', calme: 'La cour autour du feu, un bonheur.', sauna: 'Le sauna après le froid, une merveille.', nordique: 'Se baigner dehors sous la neige, magique.', aurore: 'Une aurore boréale au-dessus du motel, on ne l’oubliera jamais.', excursion: 'Excursion inoubliable dans la neige.', départ: 'Départ sans attendre.' };
+    const B = { accueil: 'Trop d’attente à la réception.', prix: 'Trop cher pour ce que c’est.', propreté: 'Chambre pas assez propre.', confort: 'Chambre trop sommaire.', repas: 'Difficile de manger sur place.', service: 'Ma demande est restée sans réponse.', température: 'On a eu froid dans la chambre.', panne: 'Des équipements en panne dans la chambre.', neige: 'De la neige jusqu’aux genoux sur le parking.', départ: 'Attente interminable au départ.', courant: 'Coupure de courant pénible.' };
     const parts = []; if (txt) parts.push(txt); else { if (stars >= 3 && good) parts.push(G[good.w] || ''); if (bad && bad.v < -2 && stars < 5) parts.push(B[bad.w] || ''); if (!parts.join('').trim()) parts.push(stars > 3 ? 'Très bon séjour chez Adam.' : 'Séjour correct, sans plus.'); }
     S.reviews.unshift({ t: S.t, name: g.name, prof: g.prof, stars, txt: parts.join(' ') }); if (S.reviews.length > 40) S.reviews.length = 40;
     S.rep = clamp(S.rep + (stars - S.rep) * (g.prof === 'vip' ? .1 : .042), 1, 5); if (stars === 5) S.st.five++; this.emit('review', stars);
@@ -55,7 +55,7 @@ export const Guests = {
   doReq(g, by) { if (!g.req) return false; this.mood(g, 7, 'service'); g.req = null; g.nreq = this.S.t + rnd(500, 1300); this.S.st.served++; if (by === 'adam') this.pay(irnd(5, 20), 'Services', `Pourboire ${g.name}`); return true; },
 
   chooseAct(g) {
-    const S = this.S, h = hourOf(S.t), r = ROOMS[g.room], T = outTemp(S), storm = S.weather.k === 'tempete', p = PROFILES[g.prof];
+    const S = this.S, h = hourOf(S.t), r = ROOMS[g.room], storm = S.weather.k === 'tempete', p = PROFILES[g.prof];
     if (S.t >= g.out) { if (g.sat > 84 && !g.ext && Math.random() < .3) { const b = this.resOf(g); if (this.free(g.room, b.d1, b.d1 + 1, b)) { b.d1++; g.ext = 1; g.out += 1440; this.pay(b.price, 'Chambres', `Prolongation ${g.name}`); this.msg(g.name, 'Je reste une nuit de plus, on est trop bien ici.'); return; } } g.st = 'queue'; g.q = 'out'; g.qt = S.t; g.qi = -1; g.wait = 0; g.act = null; return; }
     if (h >= 22.3 || h < 6.6) { const bed = cleanSpot(g.room, 'bed', S.rooms[g.room].furn); this.goto(g, bed.x, bed.z); const w = (Math.floor(S.t / 1440) + (h > 12 ? 1 : 0)) * 1440 + rnd(6.8, 8.4) * 60; g.act = { k: 'sleep', until: Math.min(w, Math.max(S.t + 30, g.out)), at: bed }; return; }
     if (g.faim > .62) {
@@ -66,12 +66,12 @@ export const Guests = {
       g.faim = .05; this.goRoom(g, 'snack', rnd(20, 40)); return;
     }
     const opt = [{ k: 'room', w: .8 }];
-    if (!storm) opt.push({ k: 'patio', w: p.love === 'calme' ? 2.4 : 1.3 });
-    if (S.built.hammam && h > 9 && h < 21) opt.push({ k: 'hammam', w: 1.5 });
-    if (S.built.piscine && h > 9 && h < 20 && T > 21 && !storm) opt.push({ k: 'piscine', w: p.love === 'piscine' ? 3.4 : 1.7 });
+    if (!storm) opt.push({ k: 'cour', w: p.love === 'calme' ? 2.4 : 1.3 });
+    if (S.built.sauna && h > 9 && h < 21) opt.push({ k: 'sauna', w: 1.5 });
+    if (S.built.nordique && h > 9 && h < 20 && !storm) opt.push({ k: 'nordique', w: p.love === 'nordique' ? 3.4 : 1.7 });
     if (S.exc.on && h > 8.5 && h < 15.5 && !storm && !g.exc && S.exc.price < g.budget * .7) opt.push({ k: 'excursion', w: p.love === 'excursion' ? 4 : 1.1 });
     const c = wpick(opt, o => o.w); if (c.k === 'room') return this.goRoom(g, pick(['tv', 'douche', 'bureau', 'repos']), rnd(35, 90));
-    const taken = new Set(S.guests.map(o => o !== g && o.act && o.act.sid).filter(Boolean)), seats = { patio: PATIO_SEATS, piscine: POOL_SEATS, hammam: HAMMAM_SEATS }[c.k];
+    const taken = new Set(S.guests.map(o => o !== g && o.act && o.act.sid).filter(Boolean)), seats = { cour: COUR_SEATS, nordique: POOL_SEATS, sauna: SAUNA_SEATS }[c.k];
     if (c.k === 'excursion') { const s = SPOTS[g.spot]; this.goto(g, P.gate.x + 1.5, P.gate.z - 3); g.act = { k: 'excursion', until: 0 }; return; }
     const i = seats.findIndex((s, i) => !taken.has(c.k + i)); if (i < 0) return this.goRoom(g, 'repos', 40); this.goto(g, seats[i].x, seats[i].z); g.act = { k: c.k, sid: c.k + i, at: seats[i], until: S.t + 200, dur: rnd(40, 85) };
   },
@@ -79,14 +79,14 @@ export const Guests = {
     const r = ROOMS[g.room], S = this.S, f = S.rooms[g.room].furn; let at = r.mid; if (k === 'douche') at = r.at(...r.bath.shower); else { const w = f.find(x => x.k === (k === 'bureau' ? 'bureau' : 'chevet')); if (w) at = w; if (k === 'tv') at = r.mid; }
     this.goto(g, at.x, at.z); g.act = { k, until: S.t + 300, dur, inroom: 1 };
   },
-  actDone(g) { const a = g.act, S = this.S; if (['patio', 'hammam', 'piscine'].includes(a.k)) { g.fun = 0; if (a.k === 'patio') this.mood(g, 1.6, 'calme'); else { const n = (a.k === 'hammam' ? 70 : 35) * g.party; g.extra += n; this.mood(g, 3.6, a.k); } } if (a.k === 'excursion') { g.exc = 1; const n = S.exc.price * g.party; this.pay(n, 'Activités', `Excursion ${g.name}`); this.pay(-n * .35, 'Activités', 'Guide et eau'); this.mood(g, 7, 'excursion'); S.st.exc++; } g.act = null; },
+  actDone(g) { const a = g.act, S = this.S; if (['cour', 'sauna', 'nordique'].includes(a.k)) { g.fun = 0; if (a.k === 'cour') this.mood(g, 1.6, 'calme'); else { const n = (a.k === 'sauna' ? 70 : 35) * g.party; g.extra += n; this.mood(g, 3.6, a.k); } } if (a.k === 'excursion') { g.exc = 1; const n = S.exc.price * g.party; this.pay(n, 'Activités', `Excursion ${g.name}`); this.pay(-n * .35, 'Activités', 'Guide et équipement'); this.mood(g, 7, 'excursion'); S.st.exc++; } g.act = null; },
 
   stepGuests(dt) {
     const S = this.S, q = this.queue(), h = hourOf(S.t); let gone = false;
     q.forEach((g, i) => { if (g.qi !== i && i < P.queue.length) { g.qi = i; this.goto(g, P.queue[i].x, P.queue[i].z); } });
     for (const g of S.guests) {
       g.mv = 0; const c = g.car;
-      if (g.st === 'drive') { const u0 = c.path.len - c.u; c.u += dt * clamp(u0 * .8, 2.2, 10); onPath(c.path, c.u, c); if (c.u >= c.path.len - .05) { const s = SPOTS[g.spot]; Object.assign(c, { x: s.x, z: s.z, ry: Math.sign(s.z - 26) > 0 ? 0 : Math.PI, st: 'park' }); g.x = s.x + 1.3; g.z = s.z; g.st = 'queue'; g.q = 'in'; g.qt = S.t; g.qi = -1; const sv = this.sandAt(s.x, s.z) + this.sandAvg(); if (sv > .9) this.mood(g, -sv * 5, 'sable'); this.emit('arrived', g); } continue; }
+      if (g.st === 'drive') { const u0 = c.path.len - c.u; c.u += dt * clamp(u0 * .8, 2.2, 10); onPath(c.path, c.u, c); if (c.u >= c.path.len - .05) { const s = SPOTS[g.spot]; Object.assign(c, { x: s.x, z: s.z, ry: Math.sign(s.z - 26) > 0 ? 0 : Math.PI, st: 'park' }); g.x = s.x + 1.3; g.z = s.z; g.st = 'queue'; g.q = 'in'; g.qt = S.t; g.qi = -1; const sv = this.snowAt(s.x, s.z) + this.snowAvg(); if (sv > .9) this.mood(g, -sv * 5, 'neige'); this.emit('arrived', g); } continue; }
       if (g.st === 'leave') { c.u += dt * clamp(c.u + 2, 2.5, 10); onPath(c.path, c.u, c); if (c.u >= c.path.len) { g.st = 'gone'; gone = true; } continue; }
       if (g.st === 'tocar') { if (this.walk(g, dt)) { g.st = 'leave'; const s = SPOTS[g.spot], out = -g.side, lane = out < 0 ? 38 : 42; c.st = 'out'; c.u = 0; c.path = mkPath([[s.x, s.z], [s.x, 26 + Math.sign(s.z - 26) * 1.5], [s.x - Math.sign(s.x) * 3, 26], [Math.sign(s.x) * 3, 26], [0, 28], [0, 35], [out * 5, lane], [out * 190, lane]]); } continue; }
       if (g.st === 'queue') {
@@ -97,7 +97,7 @@ export const Guests = {
       // séjour
       const r = S.rooms[g.room], hr = dt / 60; g.faim = clamp(g.faim + hr * .14); g.fun = clamp(g.fun + hr * .12);
       const inRoom = g.act && (g.act.inroom || g.act.k === 'sleep');
-      if (inRoom) { const ts = this.tempScore(g.room); if (ts < .75) this.mood(g, -(1 - ts) * hr * 3.2, 'température'); if (!r.plumb || !r.acOk) this.mood(g, -hr * 1.1, 'panne'); if (!this.elec) this.mood(g, -hr * 1.4, 'courant'); g.tacc = (g.tacc || 0) + hr; }
+      if (inRoom) { const ts = this.tempScore(g.room); if (ts < .75) this.mood(g, -(1 - ts) * hr * 3.2, 'température'); if (!r.plumb || !r.radOk) this.mood(g, -hr * 1.1, 'panne'); if (!this.elec) this.mood(g, -hr * 1.4, 'courant'); g.tacc = (g.tacc || 0) + hr; }
       if (g.sat < 34 && !g.compl) { g.compl = 1; const bad = g.log.slice().sort((a, b) => a.v - b.v)[0]; this.msg(g.name, `Je ne suis pas satisfait : ${bad ? bad.w : 'séjour décevant'}. Que proposez-vous ?`, { compl: g.id }); }
       if (!g.req && S.t > g.nreq && h > 8 && h < 21.5 && g.act && g.act.k !== 'excursion' && g.act.k !== 'eat') { const k = pick(Object.keys(REQS)); g.req = { k, exp: S.t + 110 * PROFILES[g.prof].pat }; this.msg(g.name, `${this.label(g.room)} : ${REQS[k].t}.`, { req: g.id }); this.emit('request', g); }
       if (g.req && S.t > g.req.exp) { g.req = null; g.nreq = S.t + rnd(500, 1000); this.mood(g, -6, 'service'); this.note(`La demande de ${g.name} est restée sans réponse.`, 'angry'); }
