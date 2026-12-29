@@ -108,6 +108,9 @@ jobs:
           echo "Commit ${GITHUB_SHA}, étape Unity : ${{ steps.usine.outcome }}" > LISEZMOI.txt
           git add -A && git -c user.name=usine -c user.email=usine@users.noreply.github.com commit -qm "Images de ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" unity-captures
+          ls "$GITHUB_WORKSPACE"/sortie/essai.tgz.* >/dev/null 2>&1 || exit 0
+          rm -rf /tmp/e && mkdir /tmp/e && cd /tmp/e && git init -q -b unity-essai && mv "$GITHUB_WORKSPACE"/sortie/essai.tgz.* . && git add -A && git -c user.name=usine -c user.email=usine@users.noreply.github.com commit -qm "Version d'essai de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" unity-essai
       - name: Emballer le projet Xcode
         if: steps.usine.outcome == 'success'
         id: xcode

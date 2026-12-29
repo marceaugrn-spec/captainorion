@@ -30,7 +30,8 @@ if veut web; then unity web Motel.Editeur.Usine.ConstruireWeb 4500 -quit || { ch
 if veut essai && CIBLE=Linux64 unity essai Motel.Editeur.Usine.ConstruireEssai 2700 -quit; then
   dpkg -s libgl1-mesa-dri >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq libgl1-mesa-dri libglx-mesa0 >/dev/null; }
   mkdir -p "$S/captures"; echo "== joueur automatique"
-  LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1704x786x24 +extension GLX" "$S/essai/motel" -screen-width 1704 -screen-height 786 -screen-fullscreen 0 -force-glcore -logFile - -essai "$S/captures" > "$S/joueur.log" 2>&1; c=$?
+  tar -C "$S" -cf - essai | gzip -6 | split -b 90m - "$S/essai.tgz."   # gardé pour chercher les bugs sans refaire tout le travail
+  xvfb-run -a -s "-screen 0 1704x786x24 +extension GLX" bash /projet/unity/Outils/ci/joueur.sh "$S/essai/motel" "$S/captures" "$S/joueur.log" 1500 240; c=$?
   cat "$S/captures/essai.txt" 2>/dev/null || tail -60 "$S/joueur.log"; echo "joueur : code $c" | tee -a "$S/bilan.txt"; rm -rf "$S/essai"
 fi
 veut ios && { unity ios Motel.Editeur.Usine.ExporterIOS 3000 -quit || exit 5; }

@@ -13,9 +13,9 @@ namespace Motel.Vue
         public static float? Pas; public Partie P { get; private set; }
         IEnumerator Start()
         {
-            Pret = false; Screen.sleepTimeout = SleepTimeout.NeverSleep; Qualite.Rythme(60); var ui = new Interface(document, catalogue); ui.Chargement(.08f, "Ouverture du motel"); yield return null; yield return null;
-            Shader.SetGlobalTexture("_MotelCouleurs", catalogue.couleurs); Shader.SetGlobalTexture("_MotelReliefs", catalogue.reliefs); P = new Partie(catalogue, cam, soleil, transform, volume); ui.Chargement(.35f, "La neige recouvre la vallée"); yield return null;
-            P.ConstruireNature(); ui.Chargement(.6f, "Adam enfile sa parka"); yield return null; P.ui = ui; ui.Relier(P); P.Charger(Partie.Vitrine()); ui.Chargement(.85f, "Les lanternes s’allument"); yield return null; P.Titre(true); yield return P.Portraiturer(); ui.Chargement(1, "Bienvenue au motel !"); yield return null; ui.FinChargement(); System.GC.Collect(); Pret = true; Natif.Pret();
+            void Dit(string e) => Debug.Log($"MOTEL démarrage {Time.realtimeSinceStartup:0.0} s : {e}"); Dit("interface"); Pret = false; Screen.sleepTimeout = SleepTimeout.NeverSleep; Qualite.Rythme(60); var ui = new Interface(document, catalogue); ui.Chargement(.08f, "Ouverture du motel"); yield return null; yield return null;
+            Dit("moteur"); Shader.SetGlobalTexture("_MotelCouleurs", catalogue.couleurs); Shader.SetGlobalTexture("_MotelReliefs", catalogue.reliefs); P = new Partie(catalogue, cam, soleil, transform, volume); ui.Chargement(.35f, "La neige recouvre la vallée"); yield return null;
+            Dit("nature"); P.ConstruireNature(); ui.Chargement(.6f, "Adam enfile sa parka"); yield return null; Dit("partie"); P.ui = ui; ui.Relier(P); P.Charger(Partie.Vitrine()); ui.Chargement(.85f, "Les lanternes s’allument"); yield return null; Dit("titre"); P.Titre(true); yield return P.Portraiturer(); Dit("portraits faits"); ui.Chargement(1, "Bienvenue au motel !"); yield return null; ui.FinChargement(); System.GC.Collect(); Dit("prêt"); Pret = true; Natif.Pret();
 #if UNITY_STANDALONE || UNITY_EDITOR
             Pilote.Lancer(this);
 #endif
