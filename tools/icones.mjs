@@ -1,0 +1,19 @@
+// Dessine les icônes de l'appli à partir du modèle 3D d'Adam (serveur de test lancé sur le port 8123) : node tools/icones.mjs
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const out = path.resolve(import.meta.dirname, '../icons'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', e => console.log(e.message));
+await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => document.documentElement.dataset.ready);
+const urls = await p.evaluate(async () => {
+  DAR.stopped = 1; const T = await import('three'), { makeAdam, animate } = await import('./js/view/human.js'), N = 1024, r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true;
+  const s = new T.Scene(), h = makeAdam(), c = new T.PerspectiveCamera(20, 1, .1, 10), k = new T.DirectionalLight('#ffe2b8', 3.1), rim = new T.DirectionalLight('#ffb35c', 2.4), fill = new T.DirectionalLight('#9fc0ff', .8); k.position.set(-1.6, 2.9, 2.6); rim.position.set(1.8, 2.4, -1.6); fill.position.set(2, 1.5, 2); h.obj.rotation.y = .16; s.add(h.obj, k, rim, fill, new T.HemisphereLight('#e6eeff', '#c08a5a', 1.25)); for (let i = 0; i < 20; i++) animate(h, .05, 'idle', 0, { look: [-.1, 0] });
+  c.position.set(0, 1.63, 2.05); c.lookAt(0, 1.585, 0); r.render(s, c);
+  const draw = (size, zoom) => {                    // zoom < 1 : marge pour les icônes découpées en rond
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#1f4d9a'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.scale(zoom, zoom); g.translate(-N / 2, -N / 2);
+    const star = (x, y, R, c) => { g.fillStyle = c; for (const a of [0, Math.PI / 4]) { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } };
+    for (let i = -2; i < 7; i++) for (let j = -2; j < 7; j++) { const x = i * 256, y = j * 256; star(x, y, 62, '#2f63b8'); star(x, y, 34, '#1f4d9a'); star(x + 128, y + 128, 26, '#2f63b8'); }
+    const arch = (w, top, col) => { const cx = N / 2, cy = top + w, a = .42; g.beginPath(); g.moveTo(cx - w * Math.cos(a), N * 1.6); g.lineTo(cx - w * Math.cos(a), cy + w * Math.sin(a)); g.arc(cx, cy, w, Math.PI - a, a, false); g.lineTo(cx + w * Math.cos(a), N * 1.6); g.closePath(); g.fillStyle = col; g.fill(); };
+    const sky = g.createLinearGradient(0, 130, 0, 1024); sky.addColorStop(0, '#f3c56a'); sky.addColorStop(.55, '#e8904a'); sky.addColorStop(1, '#a8452a'); arch(440, 52, '#fbf4e4'); arch(408, 84, '#a8452a'); arch(382, 110, sky); g.drawImage(r.domElement, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+    const o = document.createElement('canvas'); let cur = cv; while (cur.width / 2 >= size) { const q = document.createElement('canvas'); q.width = q.height = cur.width / 2; const z = q.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(cur, 0, 0, q.width, q.height); cur = q; } o.width = o.height = size; const z = o.getContext('2d', { alpha: false }); z.imageSmoothingQuality = 'high'; z.drawImage(cur, 0, 0, size, size); return o.toDataURL('image/png');
+  };
+  return { 'icone-180': draw(180, 1), 'icone-192': draw(192, 1), 'icone-512': draw(512, 1), 'icone-masque-512': draw(512, .8) };
+});
+for (const k in urls) { const d = Buffer.from(urls[k].split(',')[1], 'base64'); fs.writeFileSync(`${out}/${k}.png`, d); console.log(k, Math.round(d.length / 1024), 'Ko'); } await b.close();

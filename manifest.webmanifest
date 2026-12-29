@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Dar Adam",
+  "short_name": "Dar Adam",
+  "description": "Un vieux riad au bord des dunes. À toi d'en faire un palace.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#14284f",
+  "theme_color": "#14284f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -4,6 +4,7 @@
 :root{color-scheme:light;--nuit:#14284f;--maj:#1f4d9a;--creme:#fbf4e4;--sable:#ecdcbc;--ligne:#d9c49b;--safran:#e0a63a;--terre:#a8452a;--vert:#2f7a5c;--gris:#5d5a5c;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--m:12px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--nuit);position:fixed;inset:0;width:100%}
+@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 body{font:400 15px/1.4 "Readex Pro",system-ui,sans-serif;color:var(--nuit);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation;text-align:start}button:disabled{cursor:default}
 [hidden]{display:none!important}h1,h2{font-family:Rakkas,Georgia,serif;font-weight:400;line-height:1;text-wrap:balance}
