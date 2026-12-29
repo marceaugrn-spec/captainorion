@@ -19,10 +19,10 @@ namespace Motel.Vue
 
         static readonly Dictionary<string, List<List<Vector2>>> cache = new Dictionary<string, List<List<Vector2>>>();
         public static List<List<Vector2>> Traits(string nom) { if (nom == null || !Chemins.ContainsKey(nom)) nom = "bell"; if (!cache.TryGetValue(nom, out var l)) cache[nom] = l = Lire(Chemins[nom]); return l; }
-        /// <summary>Lit un tracé au format SVG (M L H V C A Z, absolus ou relatifs) et le transforme en lignes brisées.</summary>
+        /// <summary>Lit un tracé au format SVG (M L H V C S A Z, absolus ou relatifs) et le transforme en lignes brisées.</summary>
         static List<List<Vector2>> Lire(string s)
         {
-            var o = new List<List<Vector2>>(); List<Vector2> l = null; Vector2 p = default, debut = default; int i = 0; char c = 'M';
+            var o = new List<List<Vector2>>(); List<Vector2> l = null; Vector2 p = default, debut = default, poignee = default; bool courbe = false; int i = 0; char c = 'M';
             float N() { while (i < s.Length && (s[i] == ' ' || s[i] == ',')) i++; int a = i; if (i < s.Length && (s[i] == '-' || s[i] == '+')) i++; bool pt = false; while (i < s.Length && (char.IsDigit(s[i]) || s[i] == '.' && !pt)) { if (s[i] == '.') pt = true; i++; } return float.Parse(s.Substring(a, i - a), CultureInfo.InvariantCulture); }
             bool Reste() { while (i < s.Length && (s[i] == ' ' || s[i] == ',')) i++; return i < s.Length; } void Vers(Vector2 q) { if (l == null) { l = new List<Vector2> { p }; o.Add(l); } l.Add(q); p = q; }
             while (Reste())
@@ -30,10 +30,11 @@ namespace Motel.Vue
                 if (char.IsLetter(s[i])) c = s[i++]; bool r = char.IsLower(c); Vector2 b = r ? p : Vector2.zero; switch (char.ToUpperInvariant(c))
                 {
                     case 'M': p = b + new Vector2(N(), N()); debut = p; l = new List<Vector2> { p }; o.Add(l); c = r ? 'l' : 'L'; break; case 'L': Vers(b + new Vector2(N(), N())); break; case 'H': Vers(new Vector2(b.x + N(), p.y)); break; case 'V': Vers(new Vector2(p.x, b.y + N())); break;
-                    case 'C': { Vector2 a = p, u = b + new Vector2(N(), N()), v = b + new Vector2(N(), N()), z = b + new Vector2(N(), N()); for (int k = 1; k <= 10; k++) { float t = k / 10f, m = 1 - t; Vers(a * (m * m * m) + u * (3 * m * m * t) + v * (3 * m * t * t) + z * (t * t * t)); } break; }
+                    case 'C': case 'S': { Vector2 a = p, u = char.ToUpperInvariant(c) == 'C' ? b + new Vector2(N(), N()) : courbe ? 2 * p - poignee : p, v = b + new Vector2(N(), N()), z = b + new Vector2(N(), N()); for (int k = 1; k <= 10; k++) { float t = k / 10f, m = 1 - t; Vers(a * (m * m * m) + u * (3 * m * m * t) + v * (3 * m * t * t) + z * (t * t * t)); } poignee = v; courbe = true; continue; }
                     case 'A': { float rx = N(), ry = N(); N(); bool grand = N() > .5f, sens = N() > .5f; Arc(p, b + new Vector2(N(), N()), rx, ry, grand, sens, Vers); break; }
                     case 'Z': if (l != null) l.Add(debut); p = debut; l = null; break; default: throw new FormatException("tracé inconnu : " + c);
                 }
+                courbe = false;
             }
             return o;
         }

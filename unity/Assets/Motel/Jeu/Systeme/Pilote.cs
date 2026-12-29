@@ -119,6 +119,7 @@ namespace Motel.Vue
         }
         IEnumerator Fiabilite()
         {
+            int muettes = 0; foreach (var k in Icone.Chemins.Keys) try { if (Icone.Traits(k).Count == 0) muettes++; } catch (Exception) { muettes++; } Verifie(muettes == 0, $"les {Icone.Chemins.Count} icônes se dessinent");
             Heure(10); var S = P.G.S; S.money = 43210; Verifie(P.Enregistrer(), "sauvegarder"); var l = Sauvegarde.Lire(P.place); Verifie(l != null && l.etat.money == 43210 && l.etat.rooms.Count == S.rooms.Count && l.etat.guests.Count == S.guests.Count, "relire la sauvegarde à l'identique"); P.Commencer(l.etat, P.place); yield return Images(15); Verifie(P.G.S.money == 43210, "reprendre la partie"); P.Dormir(600); for (int i = 0; i < 400 && P.Dort; i++) yield return null; Verifie(!P.Dort, "dormir puis se réveiller"); yield return Images(10); float t0 = Time.realtimeSinceStartup; yield return Images(20); Dit($"image moyenne {(Time.realtimeSinceStartup - t0) / 20 * 1000:0} ms sans carte graphique (rien à voir avec un iPhone)"); P.Titre(); yield return Images(10); Verifie(P.mode == "titre", "revenir au titre"); yield return Photo("titre_continuer");
         }
     }
