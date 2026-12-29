@@ -12,5 +12,9 @@ mergeInto(LibraryManager.library, {
     var ecrire = function () { FS.syncfs(false, function (e) { if (e) console.warn('MOTEL sauvegarde : ' + e); if (window.motelRegarder) { window.motelRegarder = false; ecrire(); } else window.motelGarde = false; }); };
     ecrire();
   },
-  MotelPret: function () { if (window.motelPret) window.motelPret(); }
+  MotelPret: function () { if (window.motelPret) window.motelPret(); },
+  // Progression du téléchargement des paquets, échec à montrer, et mode léger après une fermeture forcée.
+  MotelAvance: function (a) { if (window.motelAvance) window.motelAvance(a); },
+  MotelEchec: function (t) { if (window.motelEchec) window.motelEchec(UTF8ToString(t)); },
+  MotelLeger: function () { return window.motelLeger ? 1 : 0; }
 });

@@ -4,5 +4,7 @@
   <assembly fullname="Motel.Jeu" preserve="all" />
   <!-- le lecteur JSON appelle ses propres classes par leur nom : sans cette ligne, les parties enregistrées sont illisibles sur iPhone et sur le web -->
   <assembly fullname="Newtonsoft.Json" preserve="all" />
+  <!-- commandes tactiles : trouvées par leur nom -->
+  <assembly fullname="Unity.InputSystem" preserve="all" />
   <assembly fullname="System.Core"><type fullname="System.Linq.Expressions.Interpreter.LightLambda" preserve="all" /></assembly>
 </linker>

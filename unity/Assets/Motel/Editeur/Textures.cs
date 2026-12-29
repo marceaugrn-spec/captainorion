@@ -29,9 +29,9 @@ namespace Motel.Editeur
         }
 
         /// <summary>Fabrique les deux tableaux. compresse : ASTC pour l'iPhone ; sinon pixels simples pour les essais sur ordinateur.</summary>
-        public static (Texture2DArray couleurs, Texture2DArray reliefs) Tableaux(string dossier, string suffixe, int taille, bool compresse)
+        public static (Texture2DArray couleurs, Texture2DArray reliefs) Tableaux(string dossier, string suffixe, int taille, bool compresse, TextureFormat compact = TextureFormat.ASTC_6x6)
         {
-            int n = Couches.Length; var format = compresse ? TextureFormat.ASTC_6x6 : TextureFormat.RGBA32; Texture2DArray N(string nom, bool lineaire) => new Texture2DArray(taille, taille, n, format, true, lineaire) { name = nom, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = lineaire ? 2 : 4 }; Texture2DArray A = N("couleurs" + suffixe, false), B = N("reliefs" + suffixe, true);
+            int n = Couches.Length; var format = compresse ? compact : TextureFormat.RGBA32; Texture2DArray N(string nom, bool lineaire) => new Texture2DArray(taille, taille, n, format, true, lineaire) { name = nom, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = lineaire ? 2 : 4 }; Texture2DArray A = N("couleurs" + suffixe, false), B = N("reliefs" + suffixe, true);
             for (int i = 0; i < n; i++)
             {
                 var c = Lire(Couches[i] + "_c.jpg", taille, false); var m = Lire(Couches[i] + "_m.jpg", taille, true); var r = Lire(Couches[i] + "_n.jpg", taille, true); var a = new Color32[c.Length]; var b = new Color32[c.Length]; for (int k = 0; k < c.Length; k++) { a[k] = new Color32(c[k].r, c[k].g, c[k].b, m[k].b); b[k] = new Color32(r[k].r, r[k].g, m[k].g, m[k].r); }
@@ -50,7 +50,7 @@ namespace Motel.Editeur
 
         static void Regler(string f, Action<TextureImporter> reglage, TextureImporterFormat iphone, int max)
         {
-            var i = (TextureImporter)AssetImporter.GetAtPath(f); if (i == null) throw new FileNotFoundException("MOTEL : image non importée", f); i.textureType = TextureImporterType.Default; i.sRGBTexture = true; i.npotScale = TextureImporterNPOTScale.None; i.isReadable = false; i.maxTextureSize = max; reglage(i); i.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "iPhone", overridden = true, format = iphone, maxTextureSize = max, compressionQuality = 50 }); i.SaveAndReimport();
+            var i = (TextureImporter)AssetImporter.GetAtPath(f); if (i == null) throw new FileNotFoundException("MOTEL : image non importée", f); i.textureType = TextureImporterType.Default; i.sRGBTexture = true; i.npotScale = TextureImporterNPOTScale.None; i.isReadable = false; i.maxTextureSize = max; reglage(i); i.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "iPhone", overridden = true, format = iphone, maxTextureSize = max, compressionQuality = 50 }); i.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "WebGL", overridden = true, format = iphone, maxTextureSize = max, compressionQuality = 50 }); i.SaveAndReimport();   // Safari ne lit que l'ASTC : tout autre format serait décompressé en mémoire
         }
         public static ImageNommee[] Enseignes()
         {

@@ -44,26 +44,37 @@
   var parle = function (t) { $('texte').textContent = t; };
   window.motelMarges = function () { var s = getComputedStyle($('mesure')); return [parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingTop) || 0, parseFloat(s.paddingRight) || 0, parseFloat(s.paddingBottom) || 0]; };
   window.motelPret = function () { if (fini) return; fini = true; $('voile').style.opacity = 0; setTimeout(function () { $('voile').remove(); }, 600); };
+  // Un iPhone à court de mémoire ferme la page sans prévenir. On laisse une marque pendant la partie : si elle est encore là au démarrage, le jeu repart en mode léger.
+  var note = function (k, v) { try { if (v === undefined) return +localStorage.getItem(k) || 0; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return 0; } };
+  var essai = /^#essai/.test(location.hash), tombe = !essai && !!note('motel-ouvert'), chutes = essai ? 0 : note('motel-chutes') + (tombe ? 1 : 0); note('motel-ouvert', 0); note('motel-chutes', Math.min(chutes, 3)); window.motelLeger = chutes > 0;
+  var ouvert = function (b) { if (!essai) note('motel-ouvert', b ? 1 : 0); };
+  window.addEventListener('pagehide', function () { ouvert(false); });
+  setInterval(function () { if (jeu && !document.hidden && (vie += 1) === 80 && !window.motelLeger) note('motel-chutes', 0); }, 15000); var vie = 0;   // vingt minutes sans fermeture : tout va bien
+  window.motelAvance = function (a) { $('avance') && ($('avance').style.width = Math.round(35 + a * 60) + '%'); };
+  window.motelEchec = function (t) { echec(t); };
   function echec(t) { if (fini) return; console.error('MOTEL page : ' + t); parle(t); $('barre').hidden = true; $('relancer').hidden = false; }
-  $('relancer').onclick = function () { location.reload(); };
+  $('relancer').onclick = function () { ouvert(false); location.reload(); };
+  if (tombe) parle("Le jeu s'était fermé tout seul : il repart en mode léger…");
+  // L'iPhone peut aussi reprendre l'image du jeu (appel, autre appli) : la partie est enregistrée, il suffit de relancer.
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!fini) { echec("L'iPhone manque de mémoire. Ferme d'autres applis, puis relance."); return; } if (jeu) try { jeu.SendMessage('Demarrage', 'Quitter'); } catch (x) { } ouvert(false); var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<h1>Partie en pause</h1><p>L\'iPhone a repris la mémoire du jeu. Ta partie est enregistrée.</p>'; var b = document.createElement('button'); b.textContent = 'Relancer'; b.onclick = function () { location.reload(); }; v.appendChild(b); document.body.appendChild(v); });
   // Pas de zoom, de menu ni de défilement pendant la partie.
   ['gesturestart', 'contextmenu', 'dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
   // Quand on quitte la page, le jeu s'arrête aussitôt : on enregistre avant.
-  document.addEventListener('visibilitychange', function () { if (document.hidden && jeu && fini) jeu.SendMessage('Demarrage', 'Quitter'); });
+  document.addEventListener('visibilitychange', function () { if (jeu) ouvert(!document.hidden); if (document.hidden && jeu && fini) jeu.SendMessage('Demarrage', 'Quitter'); });
   if (!document.createElement('canvas').getContext('webgl2')) { echec("Ce navigateur n'affiche pas la 3D. Mets l'iPhone à jour, puis rouvre la page dans Safari."); return; }
   var config = {
     dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}',
     streamingAssetsUrl: 'StreamingAssets', companyName: {{{ JSON.stringify(COMPANY_NAME) }}}, productName: {{{ JSON.stringify(PRODUCT_NAME) }}}, productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
     // Deux pixels par point au plus : l'iPhone en a trois, mais le jeu y perdrait en fluidité.
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2), matchWebGLToCanvasSize: true,
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, window.motelLeger ? 1.5 : 2), matchWebGLToCanvasSize: true,
     showBanner: function (t, genre) { if (genre === 'error') echec('Le jeu a rencontré un problème : ' + String(t).slice(0, 180)); else console.warn(t); }
   };
   var s = document.createElement('script'); s.src = 'Build/{{{ LOADER_FILENAME }}}';
   s.onerror = function () { echec('Impossible de télécharger le jeu. Vérifie ta connexion.'); };
   s.onload = function () {
-    createUnityInstance(canvas, config, function (p) { $('avance').style.width = Math.round(p * 100) + '%'; if (p >= .9) parle('Ouverture du motel…'); })
-      .then(function (u) { jeu = window.motelJeu = u; }).catch(function (e) { echec('Le jeu ne démarre pas : ' + String(e && e.message || e).slice(0, 180)); });
+    createUnityInstance(canvas, config, function (p) { $('avance').style.width = Math.round(p * 35) + '%'; if (p >= .9 && !tombe) parle('Le motel arrive…'); })
+      .then(function (u) { jeu = window.motelJeu = u; ouvert(true); }).catch(function (e) { echec('Le jeu ne démarre pas : ' + String(e && e.message || e).slice(0, 180)); });
   };
   document.body.appendChild(s);
 })();

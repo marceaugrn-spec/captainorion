@@ -30,6 +30,8 @@ namespace Motel.Vue
     public class Catalogue : ScriptableObject
     {
         [Header("Modèles")] public LotDePieces motel; public LotDePieces nature, lieux, meubles, vehicules, betes, humains;
+        /// <summary>Version web seulement : fichiers à télécharger pour remplir les modèles et les textures ci-dessous.</summary>
+        [HideInInspector] public string[] paquets;
         [Header("Textures")] public Texture2DArray couleurs; public Texture2DArray reliefs; public CoucheTexture[] couches; public ImageNommee[] enseignes;
         [Header("Matériaux")] public Material decor; public Material mobile, neige, terrain, sapin, tronc, lampe, fenetre, enseigne, glace, glacon, eau, verre, ciel, flocons, fumee, flamme, ombre, trace, volume, herbe;
         [Header("Interface")] public PanelSettings panneau; public StyleSheet style; public Font titre, texte, texteGras;

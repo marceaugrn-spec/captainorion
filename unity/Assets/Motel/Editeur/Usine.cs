@@ -25,8 +25,13 @@ namespace Motel.Editeur
         public static void ToutPreparer()
         {
             var t = DateTime.Now; void Dit(string s) => Debug.Log($"MOTEL {(DateTime.Now - t).TotalSeconds:0} s : {s}"); Directory.CreateDirectory(G); AssetDatabase.Refresh(); foreach (var g in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Motel/Rendu" })) { var s = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(g)); if (ShaderUtil.ShaderHasError(s)) throw new Exception("MOTEL : le shader " + s.name + " contient une erreur : " + string.Join(" / ", ShaderUtil.GetShaderMessages(s).Select(m => m.message + " (ligne " + m.line + ")").Take(4))); }
-            var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); if (!c) { c = ScriptableObject.CreateInstance<Catalogue>(); AssetDatabase.CreateAsset(c, Fiche); } LotDePieces Lot(string n) => AssetDatabase.LoadAssetAtPath<LotDePieces>($"Assets/Motel/Art/Modeles/{n}.piece") ?? throw new Exception($"MOTEL : modèle {n} absent, lance l'atelier (node construire.mjs)."); c.motel = Lot("motel"); c.nature = Lot("nature"); c.lieux = Lot("lieux"); c.meubles = Lot("meubles"); c.vehicules = Lot("vehicules"); c.betes = Lot("betes"); c.humains = Lot("humains"); Dit("modèles lus");
+            var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); if (!c) { c = ScriptableObject.CreateInstance<Catalogue>(); AssetDatabase.CreateAsset(c, Fiche); } Modeles(c); c.paquets = null; Dit("modèles lus");
             (c.couleurs, c.reliefs) = Textures.Tableaux(G, "", 1024, true); Dit("textures compressées"); c.couches = Textures.Moyennes(); c.enseignes = Textures.Enseignes(); Materiaux(c, Textures.Branches(G)); Interface(c); EditorUtility.SetDirty(c); AssetDatabase.SaveAssets(); Dit("matériaux et interface"); Reglages(); Composer(c); AssetDatabase.SaveAssets(); Dit("scène prête");
+        }
+
+        static void Modeles(Catalogue c)
+        {
+            LotDePieces Lot(string n) => AssetDatabase.LoadAssetAtPath<LotDePieces>($"Assets/Motel/Art/Modeles/{n}.piece") ?? throw new Exception($"MOTEL : modèle {n} absent, lance l'atelier (node construire.mjs)."); c.motel = Lot("motel"); c.nature = Lot("nature"); c.lieux = Lot("lieux"); c.meubles = Lot("meubles"); c.vehicules = Lot("vehicules"); c.betes = Lot("betes"); c.humains = Lot("humains");
         }
 
         // ---------- matériaux ----------
@@ -85,9 +90,26 @@ namespace Motel.Editeur
         [UnityEditor.MenuItem("Motel/Construire la version web")]
         public static void ConstruireWeb()
         {
-            if (!File.Exists(Scene)) ToutPreparer(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 }); PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
-            PlayerSettings.WebGL.template = "PROJECT:Motel"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.nameFilesAsHashes = true; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.initialMemorySize = 128; PlayerSettings.WebGL.maximumMemorySize = 2048; PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric; PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.runInBackground = false;
-            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC; Compiler(new BuildPlayerOptions { target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, locationPathName = Sortie + "/web" });
+            if (!File.Exists(Scene)) ToutPreparer(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 }); PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.High); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.WebGL.template = "PROJECT:Motel"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.nameFilesAsHashes = true; PlayerSettings.WebGL.dataCaching = false; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.runInBackground = false; PlayerSettings.SplashScreen.show = false;
+            // La mémoire grandit par petits pas : un iPhone ferme la page si on lui en demande trop d'un coup.
+            PlayerSettings.WebGL.initialMemorySize = 128; PlayerSettings.WebGL.maximumMemorySize = 1024; PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Linear; PlayerSettings.WebGL.linearMemoryGrowthStep = 16; EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC; CodeCompact();
+            var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); try { var (fichiers, plan) = Paqueter(c); c.paquets = fichiers; c.motel = c.nature = c.lieux = c.meubles = c.vehicules = c.betes = c.humains = null; c.couleurs = c.reliefs = null; EditorUtility.SetDirty(c); AssetDatabase.SaveAssets(); Compiler(new BuildPlayerOptions { target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, locationPathName = Sortie + "/web", assetBundleManifestPath = plan }); var d = Sortie + "/web/StreamingAssets"; Directory.CreateDirectory(d); foreach (var f in fichiers) File.Copy(DossierPaquets + "/" + f.Split('.')[0], d + "/" + f, true); }
+            finally { c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); c.paquets = null; Modeles(c); (c.couleurs, c.reliefs) = (AssetDatabase.LoadAssetAtPath<Texture2DArray>(G + "/couleurs.asset"), AssetDatabase.LoadAssetAtPath<Texture2DArray>(G + "/reliefs.asset")); EditorUtility.SetDirty(c); AssetDatabase.SaveAssets(); }
+        }
+        static readonly string[] Lots = { "motel", "nature", "lieux", "meubles", "vehicules", "betes", "humains" }; static string DossierPaquets => Path.GetFullPath(Application.dataPath + "/../Library/MotelPaquets");
+        /// <summary>Modèles et textures en paquets séparés, que le jeu télécharge puis libère un par un (voir Paquets). Le nom porte l'empreinte du contenu : jamais d'ancien fichier gardé par le navigateur.</summary>
+        static (string[] fichiers, string plan) Paqueter(Catalogue c)
+        {
+            Textures.Tableaux(G, "_web", 1024, true, TextureFormat.ASTC_8x8); var l = new[] { "couleurs", "reliefs" }.Select(n => new AssetBundleBuild { assetBundleName = n, assetNames = new[] { $"{G}/{n}_web.asset" } }).Concat(Lots.Select(n => new AssetBundleBuild { assetBundleName = n, assetNames = new[] { $"Assets/Motel/Art/Modeles/{n}.piece" } })).ToArray();
+            Directory.CreateDirectory(DossierPaquets); var m = BuildPipeline.BuildAssetBundles(DossierPaquets, l, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.DisableWriteTypeTree | BuildAssetBundleOptions.StrictMode, BuildTarget.WebGL); if (!m) throw new Exception("MOTEL : paquets non fabriqués");
+            var f = l.Select(b => $"{b.assetBundleName}.{m.GetAssetBundleHash(b.assetBundleName).ToString().Substring(0, 10)}.paquet").ToArray(); foreach (var b in l) Debug.Log($"MOTEL paquet {b.assetBundleName} : {new FileInfo(DossierPaquets + "/" + b.assetBundleName).Length / 1048576f:0.0} Mo"); return (f, DossierPaquets + "/MotelPaquets.manifest");
+        }
+        /// <summary>Programme compilé pour prendre le moins de place possible. Le réglage est dans un module qui n'existe que si l'export web est installé.</summary>
+        static void CodeCompact()
+        {
+            var t = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.WebGL.UserBuildSettings")).FirstOrDefault(x => x != null); var p = t?.GetProperty("codeOptimization"); if (p == null) { Debug.LogWarning("MOTEL : réglage de taille du programme introuvable"); return; }
+            p.SetValue(null, Enum.Parse(p.PropertyType, "DiskSizeLTO")); Debug.Log("MOTEL programme : " + p.GetValue(null));
         }
 
         /// <summary>Version pour ordinateur, sans compression iPhone, qui sert aux essais automatiques et aux images.</summary>
