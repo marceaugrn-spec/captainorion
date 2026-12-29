@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Text;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -21,6 +23,16 @@ namespace Motel.Vue
 
         public static string Emballer(Etat S) { string e = JsonConvert.SerializeObject(S, Regles); return JsonConvert.SerializeObject(new Boite { v = Etat.Version, quand = DateTime.UtcNow.Ticks, t = S.t, rep = S.rep, argent = S.money, somme = Somme(e), etat = e }); }
         public static Resume Deballer(string brut) { try { var b = JsonConvert.DeserializeObject<Boite>(brut); if (b == null || b.v > Etat.Version || Somme(b.etat) != b.somme) return null; var s = JsonConvert.DeserializeObject<Etat>(b.etat, Regles); return s == null ? null : new Resume { quand = new DateTime(b.quand, DateTimeKind.Utc).ToLocalTime(), t = b.t, rep = b.rep, argent = b.argent, etat = s }; } catch (Exception e) { Debug.LogWarning("MOTEL sauvegarde illisible : " + e.Message); return null; } }
+        const string Marque = "MOTEL1:";
+        /// <summary>Une partie en un seul texte, à copier d'une version à l'autre.</summary>
+        public static string Code(string brut) { using (var m = new MemoryStream()) { using (var z = new GZipStream(m, System.IO.Compression.CompressionLevel.Optimal, true)) { var b = Encoding.UTF8.GetBytes(brut); z.Write(b, 0, b.Length); } return Marque + Convert.ToBase64String(m.ToArray()); } }
+        /// <summary>Comprend une partie de cette version, de la première version du jeu, ou un texte copié. Null si ce n'en est pas une.</summary>
+        public static Resume Comprendre(string t)
+        {
+            t = t?.Trim(); if (string.IsNullOrEmpty(t)) return null;
+            if (t.StartsWith(Marque)) try { using (var z = new GZipStream(new MemoryStream(Convert.FromBase64String(string.Concat(t.Substring(Marque.Length).Where(c => !char.IsWhiteSpace(c))))), CompressionMode.Decompress)) using (var l = new StreamReader(z, Encoding.UTF8)) t = l.ReadToEnd(); } catch (Exception e) when (e is FormatException || e is InvalidDataException || e is IOException) { return null; }
+            if (t.IndexOf("\"etat\"", StringComparison.Ordinal) >= 0) return Deballer(t); var S = Reprise.Lire(t, out var q); return S == null ? null : new Resume { quand = q, t = S.t, rep = S.rep, argent = S.money, etat = S };
+        }
         static int N(int i) { try { return File.Exists(Actif(i)) && File.ReadAllText(Actif(i)).Trim() == "1" ? 1 : 0; } catch { return 0; } }
         public static bool Ecrire(int i, Etat S)
         {

@@ -16,5 +16,13 @@ mergeInto(LibraryManager.library, {
   // Progression du téléchargement des paquets, échec à montrer, et mode léger après une fermeture forcée.
   MotelAvance: function (a) { if (window.motelAvance) window.motelAvance(a); },
   MotelEchec: function (t) { if (window.motelEchec) window.motelEchec(UTF8ToString(t)); },
-  MotelLeger: function () { return window.motelLeger ? 1 : 0; }
+  MotelLeger: function () { return window.motelLeger ? 1 : 0; },
+  // Reprise d'une partie : ancienne version gardée par ce navigateur, ou texte copié dans une autre icône.
+  $motelTexte: function (t) { var n = lengthBytesUTF8(t) + 1, p = _malloc(n); stringToUTF8(t, p, n); return p; },
+  MotelAncienne__deps: ['$motelTexte'],
+  MotelAncienne: function (i) { return motelTexte(window.motelAncienne ? window.motelAncienne(i) : ''); },
+  MotelTransfert: function (t) { if (window.motelTransfert) window.motelTransfert(UTF8ToString(t)); },
+  MotelTransfertEtat: function () { return window.motelColle ? 2 : window.motelOuvert ? 1 : 0; },
+  MotelColle__deps: ['$motelTexte'],
+  MotelColle: function () { var t = window.motelColle || ''; window.motelColle = ''; return motelTexte(t); }
 });

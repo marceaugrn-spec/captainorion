@@ -5,6 +5,7 @@ static class Programme
     static void Verifie(bool ok, string m) { if (!ok) throw new Exception("ÉCHEC : " + m); }
     static int Main(string[] a)
     {
+        if (a.Length > 1 && a[0] == "reprise") return EssaiReprise.Lancer(System.IO.Directory.Exists(a[1]) ? System.IO.Directory.GetFiles(a[1], "*.json").OrderBy(x => x).ToArray() : new[] { a[1] }, a.Length > 2 ? int.Parse(a[2]) : 8);
         int days = a.Length > 0 ? int.Parse(a[0]) : 40, graine = a.Length > 1 ? int.Parse(a[1]) : 1; U.Seed(graine); var g = new Jeu(); var S = g.S; var stars = new int[6]; g.OnReview += s => stars[s]++; var bot = new Random(graine * 7 + 1); double maxStep = 0; var w = Stopwatch.StartNew(); double R() => bot.NextDouble();
         void Bot()
         {

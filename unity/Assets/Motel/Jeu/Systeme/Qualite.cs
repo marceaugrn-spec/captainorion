@@ -15,11 +15,15 @@ namespace Motel.Vue
         public static void Vibrer(int f) { } public static int Chauffe => 0; public static bool Econome => false; public const bool PeutVibrer = false;
 #endif
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern float MotelMarge(int i); [DllImport("__Internal")] static extern void MotelGarder(); [DllImport("__Internal")] static extern void MotelPret(); [DllImport("__Internal")] static extern void MotelAvance(float a); [DllImport("__Internal")] static extern void MotelEchec(string t); [DllImport("__Internal")] static extern int MotelLeger();
+        [DllImport("__Internal")] static extern float MotelMarge(int i); [DllImport("__Internal")] static extern void MotelGarder(); [DllImport("__Internal")] static extern void MotelPret(); [DllImport("__Internal")] static extern void MotelAvance(float a); [DllImport("__Internal")] static extern void MotelEchec(string t); [DllImport("__Internal")] static extern int MotelLeger(); [DllImport("__Internal")] static extern string MotelAncienne(int i); [DllImport("__Internal")] static extern void MotelTransfert(string t); [DllImport("__Internal")] static extern int MotelTransfertEtat(); [DllImport("__Internal")] static extern string MotelColle();
         public const bool Web = true; public static float Marge(int i) => MotelMarge(i); public static void Garder() => MotelGarder(); public static void Pret() => MotelPret(); public static void Avance(float a) => MotelAvance(a); public static void Echec(string t) => MotelEchec(t); /// <summary>Le navigateur a déjà fermé le jeu faute de mémoire : on dessine moins.</summary>
         public static bool Leger => MotelLeger() != 0;
+        /// <summary>Partie de la première version du jeu, si ce navigateur la garde (sinon texte vide).</summary>
+        public static string Ancienne(int i) => MotelAncienne(i); /// <summary>Ouvre le panneau copier-coller de la page : un navigateur ne donne le presse-papiers qu'à un vrai bouton de page.</summary>
+        public static void Transfert(string t) { WebGLInput.captureAllKeyboardInput = false; MotelTransfert(t); } /// <summary>0 fermé, 1 ouvert, 2 une partie est collée.</summary>
+        public static int TransfertEtat { get { int e = MotelTransfertEtat(); if (e != 1) WebGLInput.captureAllKeyboardInput = true; return e; } } public static string Colle() => MotelColle();
 #else
-        public const bool Web = false; public static float Marge(int i) => 0; public static void Garder() { } public static void Pret() { } public static void Avance(float a) { } public static void Echec(string t) => Debug.LogError("MOTEL " + t); public static bool Leger => false;
+        public const bool Web = false; public static float Marge(int i) => 0; public static void Garder() { } public static void Pret() { } public static void Avance(float a) { } public static void Echec(string t) => Debug.LogError("MOTEL " + t); public static bool Leger => false; public static string Ancienne(int i) => ""; public static void Transfert(string t) { } public static int TransfertEtat => 0; public static string Colle() => "";
 #endif
     }
 
