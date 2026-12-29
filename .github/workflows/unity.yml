@@ -124,12 +124,16 @@ jobs:
     name: Compilation iPhone
     needs: unity
     if: needs.unity.outputs.ios == 'true'
-    runs-on: macos-26
+    # deux sortes de Mac à la fois : quand GitHub n'en a plus d'une sorte, l'autre fait l'appli
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     steps:
       - uses: actions/download-artifact@v5
         with: { name: projet-xcode }
-      - run: tar xzf ios.tgz && xcodebuild -version
+      - run: |
+          if [ -d /Applications/Xcode_26.3.app ]; then sudo xcode-select -s /Applications/Xcode_26.3.app; fi
+          tar xzf ios.tgz && xcodebuild -version
       - name: Compiler sans signature (vérifie que l'appli se construit)
         run: |
           set -o pipefail

@@ -1,2 +1,2 @@
 # Ce que la chaîne en ligne fabrique à chaque envoi, sur une ligne : essai (joueur automatique et photos), ios, web
-web
+ios
