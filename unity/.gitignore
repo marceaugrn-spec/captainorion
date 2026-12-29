@@ -20,3 +20,4 @@
 /*.csproj
 /Outils/**/bin/
 /Outils/**/obj/
+__pycache__/
