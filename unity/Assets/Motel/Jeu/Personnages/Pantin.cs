@@ -6,23 +6,28 @@ namespace Motel.Vue
     public enum Pose { Debout, Assis, Conduit, Dort, Accroupi, Porte, Travaille, Pelle, Salue, Hanches, Comptoir, Peche, Photo }
 
     /// <summary>
-    /// Personnage articulé (12 os) animé par calcul : marche, course, gestes. Rien n'est joué hors champ,
-    /// et les personnages éloignés sont animés moins souvent.
+    /// Personnage articulé (12 os et deux paupières) animé par calcul : marche, course, gestes. Rien n'est joué hors champ,
+    /// les personnages éloignés sont animés moins souvent et portent un modèle allégé.
     /// </summary>
     public class Pantin
     {
         public const int Racine = 0, Bassin = 1, Buste = 2, Tete = 3, BrasG = 4, AvantBrasG = 5, BrasD = 6, AvantBrasD = 7, CuisseG = 8, TibiaG = 9, CuisseD = 10, TibiaD = 11;
-        public readonly GameObject o; public readonly SkinnedMeshRenderer peau; public readonly Transform[] os = new Transform[12]; readonly Vector3[] rot = new Vector3[12]; readonly Transform[] globes, paupieres; readonly MeshRenderer ombre; readonly System.Random rnd = new System.Random();
-        public float phase, temps; float couche, clin = 2, K, bassinY = .94f; MeshRenderer tenu; string cleTenu; readonly Fabrique F;
+        public readonly GameObject o; public readonly SkinnedMeshRenderer peau; public readonly Transform[] os; readonly Vector3[] rot = new Vector3[12], cils; readonly Transform[] globes; readonly Mesh pres, loin; readonly float seuil; bool detail = true; readonly MeshRenderer ombre; readonly System.Random rnd = new System.Random();
+        public float phase, temps; public bool fixe; public static Vector3? Oeil; float couche, clin = 2, K, bassinY = .94f; MeshRenderer tenu; string cleTenu; readonly Fabrique F;
 
         public Pantin(Fabrique f, string modele, Transform parent, float echelle = 0)
         {
-            F = f; var lot = f.C.humains; var m = lot[modele]; o = f.Vide(modele, parent); var pos = lot.Infos.os; for (int i = 0; i < 12; i++) { var t = new GameObject("os" + i).transform; int p = (int)pos[i][3]; t.SetParent(p < 0 ? o.transform : os[p], false); var a = Repere.P(pos[i][0], pos[i][1], pos[i][2]); if (p >= 0) a -= Repere.P(pos[p][0], pos[p][1], pos[p][2]); t.localPosition = a; os[i] = t; }
-            var c = f.Vide("corps", o.transform); peau = c.AddComponent<SkinnedMeshRenderer>(); peau.sharedMesh = m.mesh; peau.bones = os; peau.rootBone = os[Bassin]; peau.quality = SkinQuality.Bone2; peau.updateWhenOffscreen = false; peau.localBounds = new Bounds(Vector3.zero, new Vector3(2.4f, 2.6f, 2.4f)); peau.skinnedMotionVectors = false;
+            F = f; var lot = f.C.humains; var m = lot[modele]; o = f.Vide(modele, parent); var pos = lot.Infos.os; os = new Transform[pos.Length]; for (int i = 0; i < os.Length; i++) { var t = new GameObject("os" + i).transform; int p = (int)pos[i][3]; t.SetParent(p < 0 ? o.transform : os[p], false); var a = Repere.P(pos[i][0], pos[i][1], pos[i][2]); if (p >= 0) a -= Repere.P(pos[p][0], pos[p][1], pos[p][2]); t.localPosition = a; os[i] = t; }
+            var c = f.Vide("corps", o.transform); peau = c.AddComponent<SkinnedMeshRenderer>(); peau.sharedMesh = pres = m.mesh; loin = lot[modele + "_1"]?.mesh; seuil = modele == "adam" ? 2.9f : 4.2f; peau.bones = os; peau.rootBone = os[Bassin]; peau.quality = SkinQuality.Bone4; peau.updateWhenOffscreen = false; peau.localBounds = new Bounds(Vector3.zero, new Vector3(2.4f, 2.6f, 2.4f)); peau.skinnedMotionVectors = false;
             var mats = new Material[m.groupes.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = f.Matiere(m.groupes[i], true); peau.sharedMaterials = mats; Fabrique.Regler(peau, true); var inf = lot.Info(modele); float e = echelle > 0 ? echelle : inf != null && inf.echelle > 0 ? inf.echelle : 1; o.transform.localScale = Vector3.one * e; ombre = f.OmbreDouce(o.transform, .95f, .95f); ombre.transform.localPosition = new Vector3(0, .015f, 0);
-            if (inf?.yeux == null) return; globes = new Transform[inf.yeux.Length]; paupieres = new Transform[inf.yeux.Length];
-            for (int i = 0; i < globes.Length; i++) { var y = f.Vide("oeil" + i, os[Tete]).transform; y.localPosition = Repere.P(inf.yeux[i][0], inf.yeux[i][1], inf.yeux[i][2]); Transform Pose(string n) { var r = f.Objet(lot, n, y, true, false); return r ? r.transform : null; } globes[i] = Pose("adam_globe"); paupieres[i] = Pose("adam_paupiere"); Pose("adam_dessous"); }
+            cils = new Vector3[Mathf.Max(0, os.Length - 12)]; for (int i = 0; i < cils.Length; i++) { var a = pos[12 + i]; var q = inf?.paupieres != null && i < inf.paupieres.Length ? inf.paupieres[i] : a; cils[i] = Repere.P(q[0], q[1], q[2]); }
+            if (inf?.yeux == null) return; globes = new Transform[inf.yeux.Length]; for (int i = 0; i < globes.Length; i++) { var y = f.Vide("oeil" + i, os[Tete]).transform; y.localPosition = Repere.P(inf.yeux[i][0], inf.yeux[i][1], inf.yeux[i][2]); var r = f.Objet(lot, "adam_globe", y, true, false); globes[i] = r ? r.transform : null; }
         }
+
+        /// <summary>De près, le modèle détaillé ; plus loin, l'allégé. Une petite marge évite les allers-retours.</summary>
+        void Detailler() { if (!loin) return; bool d = fixe || Oeil == null || (Oeil.Value - os[Tete].position).sqrMagnitude < seuil * seuil * (detail ? 1.25f : 1); if (d == detail) return; detail = d; peau.sharedMesh = d ? pres : loin; peau.quality = d ? SkinQuality.Bone4 : SkinQuality.Bone2; }
+        /// <summary>Tourne une paupière autour du centre de l'œil de ce personnage, qui n'est pas celui du squelette commun.</summary>
+        void Paupieres(float angle) { var q = Repere.Euler(angle, 0, 0); var pos = F.C.humains.Infos.os; var tete = Repere.P(pos[Tete][0], pos[Tete][1], pos[Tete][2]); for (int i = 0; i < cils.Length; i++) { var a = pos[12 + i]; os[12 + i].localRotation = q; os[12 + i].localPosition = q * (Repere.P(a[0], a[1], a[2]) - cils[i]) + cils[i] - tete; } }
 
         void T(int b, float x = 0, float y = 0, float z = 0) { rot[b] = Vector3.LerpUnclamped(rot[b], new Vector3(x, y, z), K); }
         void Bras(float g, float d, float ag = -.18f, float ad = -.18f, float zg = .045f, float zd = -.045f) { T(BrasG, g, 0, zg); T(BrasD, d, 0, zd); T(AvantBrasG, ag); T(AvantBrasD, ad); }
@@ -55,7 +60,8 @@ namespace Motel.Vue
             }
             T(Tete, (regard?.y ?? 0) - (mv ? .03f : 0), regard?.x ?? (mv ? 0 : Mathf.Sin(t * .37f) * .16f)); for (int i = Buste; i < 12; i++) os[i].localRotation = Repere.Euler(rot[i].x, rot[i].y, rot[i].z);
             bassinY += (.94f + hy - bassinY) * K; os[Bassin].localPosition = new Vector3(0, bassinY, 0); couche += (allonge - couche) * K; os[Racine].localRotation = Quaternion.Euler(-couche * 90, 0, 0); os[Racine].localPosition = new Vector3(0, couche * lit, couche * .85f); if (ombre) ombre.enabled = couche < .3f && pose != Pose.Conduit;
-            if (globes == null) return; clin -= dt; float cl = clin < .14f ? Mathf.Sin(Mathf.Max(0, clin) / .14f * Mathf.PI) : 0; if (clin < 0) clin = 1.6f + (float)rnd.NextDouble() * 3.6f; float pa = .02f + cl * .85f + (pose == Pose.Dort ? .85f : 0), ye = Mathf.Sin(t * .9f) * .12f; for (int i = 0; i < globes.Length; i++) { if (paupieres[i]) paupieres[i].localRotation = Repere.Euler(pa, 0, 0); if (globes[i]) globes[i].localRotation = Repere.Euler(.04f, ye, 0); }
+            Detailler(); clin -= dt; float cl = clin < .16f ? Mathf.Sin(Mathf.Max(0, clin) / .16f * Mathf.PI) : 0; if (clin < 0) clin = 1.6f + (float)rnd.NextDouble() * 3.6f; Paupieres(pose == Pose.Dort ? .8f : cl * .8f);
+            if (globes != null) { var g = Repere.Euler(.04f, Mathf.Sin(t * .9f) * .12f, 0); foreach (var o in globes) if (o) o.localRotation = g; }
         }
 
         /// <summary>Met un objet dans les mains : « caisse » (selon le produit), pelle, plateau, canne…</summary>
@@ -67,7 +73,7 @@ namespace Motel.Vue
         }
         public static string Caisse(string produit) { if (!Db.Products.TryGetValue(produit, out var p)) return "caisse_technique"; return "caisse_" + p.cat.ToLowerInvariant(); }
         /// <summary>Client, employé : choisit un des modèles existants à partir de son apparence.</summary>
-        public static string Modele(string role, string sexe, int look) => $"{role ?? "client"}_{(sexe == "f" ? "f" : "m")}_{((look % 1000) + 1000) % (role == null ? 9 : 2)}";
+        public static string Modele(string role, string sexe, int look) => $"{role ?? "client"}_{(sexe == "f" ? "f" : "m")}_{((look % 1000) + 1000) % (role == null ? 6 : 1)}";
         public void Detruire() { o.SetActive(false); Repere.Detruire(o); }
     }
 }

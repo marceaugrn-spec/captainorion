@@ -20,7 +20,7 @@ namespace Motel.Vue
     public class InfoRepere { public float x, z; }
     public class InfoPiece
     {
-        public bool fixe; public float[] pos, centre, roue, siege, patte; public float rayon, echelle = 1; public InfoLampe[] lampes; public float[][] sapins, flammes, fumees, yeux; public Dictionary<string, float[]> reperes; public InfoPanneau[] panneaux;
+        public bool fixe; public float[] pos, centre, roue, siege, patte; public float rayon, echelle = 1; public InfoLampe[] lampes; public float[][] sapins, flammes, fumees, yeux, paupieres; public Dictionary<string, float[]> reperes; public InfoPanneau[] panneaux;
         public InfoBoite[] collisions; public InfoPassant[] passants; public InfoPeche peche; public InfoRepere magasin;
     }
     public class InfoBois { public float x, z; public int i; }

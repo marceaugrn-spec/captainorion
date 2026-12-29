@@ -61,7 +61,8 @@ namespace Motel.Vue
     public class Lampes
     {
         public class Lampe { public Vector3 p, min, max; public Color c; public float i, portee; public bool ext, feu; public string piece; public float d; }
-        const int N = 8; readonly List<Lampe> choix = new List<Lampe>(); readonly Vector4[] P = new Vector4[N], C = new Vector4[N], A = new Vector4[N], B = new Vector4[N]; static readonly Color Chaude = Repere.Hex("#ffc27e").linear;
+        const int N = 8; /// <summary>Éclairage d'appoint, toujours retenu (écran titre).</summary>
+        public Lampe appoint; readonly List<Lampe> choix = new List<Lampe>(); readonly Vector4[] P = new Vector4[N], C = new Vector4[N], A = new Vector4[N], B = new Vector4[N]; static readonly Color Chaude = Repere.Hex("#ffc27e").linear;
         static readonly int IP = Shader.PropertyToID("_MotelLampeP"), IC = Shader.PropertyToID("_MotelLampeC"), IA = Shader.PropertyToID("_MotelLampeMin"), IB = Shader.PropertyToID("_MotelLampeMax"), IN = Shader.PropertyToID("_MotelLampeN");
         public static Lampe Creer(InfoLampe l, string piece)
         {
@@ -71,8 +72,8 @@ namespace Motel.Vue
         }
         public void Choisir(List<Lampe> toutes, Vector3 cible, Ambiance a)
         {
-            choix.Clear(); foreach (var l in toutes) { l.d = (l.p - cible).sqrMagnitude; if (l.d < 40 * 40) choix.Add(l); } choix.Sort((u, v) => u.d.CompareTo(v.d)); int n = Mathf.Min(N, choix.Count);
-            for (int i = 0; i < n; i++) { var l = choix[i]; float f = l.feu ? a.feu : l.ext ? a.lampesExt : a.lampesInt; P[i] = new Vector4(l.p.x, l.p.y, l.p.z, 1 / (l.portee * l.portee)); C[i] = l.c * (l.i * f); A[i] = l.min; B[i] = l.max; }
+            choix.Clear(); foreach (var l in toutes) { l.d = (l.p - cible).sqrMagnitude; if (l.d < 40 * 40) choix.Add(l); } choix.Sort((u, v) => u.d.CompareTo(v.d)); if (appoint != null) choix.Insert(0, appoint); int n = Mathf.Min(N, choix.Count);
+            for (int i = 0; i < n; i++) { var l = choix[i]; float f = l == appoint ? 1 : l.feu ? a.feu : l.ext ? a.lampesExt : a.lampesInt; P[i] = new Vector4(l.p.x, l.p.y, l.p.z, 1 / (l.portee * l.portee)); C[i] = l.c * (l.i * f); A[i] = l.min; B[i] = l.max; }
             Shader.SetGlobalInt(IN, n); if (n == 0) return; Shader.SetGlobalVectorArray(IP, P); Shader.SetGlobalVectorArray(IC, C); Shader.SetGlobalVectorArray(IA, A); Shader.SetGlobalVectorArray(IB, B);
         }
     }
