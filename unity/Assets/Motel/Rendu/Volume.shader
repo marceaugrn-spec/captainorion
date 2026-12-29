@@ -48,7 +48,7 @@ Shader "Hidden/Motel/Volume"
                     [branch] if (_MotelPhareC.w > .01) { float3 l; ph += PhareEn(p, l) * air * dt; }
                 }
                 float c = dot(d, _MainLightPosition.xyz); half3 e = _MainLightColor.rgb * (s * _MotelVol.x * (Phase(c, _MotelVol.z) * .8 + .2));
-                half3 lampes = 0; for (int m = 0; m < _MotelLampeN; m++) lampes += Halo(m, o, d, min(L, 60)); e += lampes * _MotelVol.y + _MotelPhareC.rgb * (ph * _MotelVol.y * 1.4);
+                half3 lampes = 0; for (int m = 0; m < _MotelLampeN; m++) lampes += Halo(m, o, d, min(L, 60)); e += lampes * _MotelVol.y + _MotelPhareC.rgb * (ph * _MotelVol.y * .16);
                 return half4(min(e * _MotelVolQ.z, 24), 1);
             }
             ENDHLSL

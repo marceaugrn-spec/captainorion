@@ -38,13 +38,15 @@ half CielDynamique(float3 p)
 }
 
 // Lampes proches ; chaque lampe reste enfermée dans sa pièce, la lumière ne traverse donc pas les murs.
+// Lumière de lampe adoucie : garde la chaleur sans saturer le bois.
+half3 Tiede(half3 c) { return lerp(dot(c, half3(.32, .55, .13)).xxx, c, .7); }
 half3 LampesDynamiques(float3 p, half3 N)
 {
     half3 o = 0;
     for (int i = 0; i < _MotelLampeN; i++)
     {
         float3 a = step(_MotelLampeMin[i].xyz, p) * step(p, _MotelLampeMax[i].xyz), v = _MotelLampeP[i].xyz - p; float d2 = dot(v, v), f = saturate(1 - d2 * _MotelLampeP[i].w);
-        o += _MotelLampeC[i].rgb * (f * f / (d2 + .35) * saturate((dot(v, N) * rsqrt(d2 + 1e-4) + .15) / 1.15) * a.x * a.y * a.z);
+        o += Tiede(_MotelLampeC[i].rgb) * (f * f / (d2 + .35) * saturate((dot(v, N) * rsqrt(d2 + 1e-4) + .15) / 1.15) * a.x * a.y * a.z);
     }
     return o;
 }
@@ -95,11 +97,11 @@ half3 LampesLuisantes(float3 p, half3 N, half3 V, half3 F0, float a, float nv)
     for (int i = 0; i < n; i++)
     {
         float3 k = step(_MotelLampeMin[i].xyz, p) * step(p, _MotelLampeMax[i].xyz), v = _MotelLampeP[i].xyz - p; float d2 = dot(v, v), f = saturate(1 - d2 * _MotelLampeP[i].w), id = rsqrt(d2 + 1e-4), large = saturate(a + .06 * id), e = a / large;
-        o += _MotelLampeC[i].rgb * (f * f / (d2 + .35) * k.x * k.y * k.z * e * e) * Speculaire(N, V, (half3)(v * id), F0, large, nv);
+        o += Tiede(_MotelLampeC[i].rgb) * (f * f / (d2 + .35) * k.x * k.y * k.z * e * e) * Speculaire(N, V, (half3)(v * id), F0, large, nv);
     }
     return o;
 }
-half PhareEn(float3 p, out float3 L) { float3 v = _MotelPhareP.xyz - p; float d2 = dot(v, v); L = v * rsqrt(d2 + 1e-4); float c = dot(-L, _MotelPhareD.xyz), f = saturate(1 - d2 * _MotelPhareP.w); return f * f * smoothstep(_MotelPhareD.w, lerp(_MotelPhareD.w, 1, .55), c) / (1 + d2 * .012); }
+half PhareEn(float3 p, out float3 L) { float3 v = _MotelPhareP.xyz - p; float d2 = dot(v, v); L = v * rsqrt(d2 + 1e-4); float c = dot(-L, _MotelPhareD.xyz), f = saturate(1 - d2 * _MotelPhareP.w); return f * f * smoothstep(_MotelPhareD.w, lerp(_MotelPhareD.w, 1, .55), c) / (1 + d2 * .02); }
 
 half Paillettes(float3 p, half3 N, half3 V, half3 L, float dist)
 {

@@ -15,7 +15,7 @@ Passage Sommet(Entree i)
 #if defined(_DYNAMIQUE)
     o.l = half4(0, 0, 0, CielDynamique(o.p));
 #else
-    half f = _Lampe * lerp(_MotelForce.x, _MotelForce.y, smoothstep(.25, .5, i.info.y)); o.l = half4(i.lampe.rgb * i.lampe.rgb * (4 * f), i.info.y);
+    half f = _Lampe * lerp(_MotelForce.x, _MotelForce.y, smoothstep(.25, .5, i.info.y)); o.l = half4(Tiede(i.lampe.rgb * i.lampe.rgb) * (4 * f), i.info.y);
 #endif
     return o;
 }

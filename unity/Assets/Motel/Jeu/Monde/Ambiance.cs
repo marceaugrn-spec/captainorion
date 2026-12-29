@@ -11,7 +11,7 @@ namespace Motel.Vue
         static Cle K(double a, string z, string h, string s, string c, string g) => new Cle { a = a, zenith = Repere.Hex(z).linear, horizon = Repere.Hex(h).linear, soleil = Repere.Hex(s).linear, ciel = Repere.Hex(c).linear, sol = Repere.Hex(g).linear };
         /// <summary>Couleurs selon la hauteur du soleil : de la nuit noire au plein jour.</summary>
         static readonly Cle[] Cles = {
-            K(-1, "#050b20", "#132446", "#a9c2f0", "#31497e", "#24344f"), K(-.18, "#0b1a44", "#2c3f78", "#a9c2f0", "#3f5698", "#334468"), K(-.03, "#2b3f86", "#e08c7c", "#ff9a62", "#8f96c8", "#77809f"),
+            K(-1, "#070c1a", "#182338", "#b4c4e0", "#38465f", "#2b3547"), K(-.18, "#0e1a38", "#2f3f66", "#b0c3e6", "#465780", "#39465f"), K(-.03, "#2b3f86", "#e08c7c", "#ff9a62", "#8f96c8", "#77809f"),
             K(.1, "#4a7cc2", "#f6caa8", "#ffbd86", "#b4c6ea", "#a3adc6"), K(.36, "#3a7fcb", "#dce8f1", "#ffe9ca", "#cadef7", "#b8c5d8"), K(1, "#2c74c4", "#d6e6f2", "#fff5e4", "#d8e8fb", "#c4d2e4") };
         static readonly Dictionary<string, float> Nuages = new Dictionary<string, float> { ["nuages"] = .8f, ["neige"] = .85f, ["forte"] = 1, ["tempete"] = 1, ["brume"] = .5f, ["vent"] = .32f }, Poudre = new Dictionary<string, float> { ["tempete"] = .95f, ["forte"] = .6f, ["brume"] = .78f, ["vent"] = .34f, ["neige"] = .28f };
         static readonly Color Blanc = Repere.Hex("#dbe5ef").linear, Gris = Repere.Hex("#9aa5b4").linear, Vert = Repere.Hex("#2f8f78").linear;
@@ -34,7 +34,7 @@ namespace Motel.Vue
         {
             double a = Temps.SunAlt(S.t); var W = Db.Weather[S.weather.k]; int i = 0; while (i < Cles.Length - 2 && Cles[i + 1].a < a) i++; Cle A = Cles[i], B = Cles[i + 1]; float k = Mathf.Clamp01((float)((a - A.a) / (B.a - A.a))), e = dt <= 0 ? 1 : Repere.Suivi(.5f, dt), h = (float)a;
             float Vers(float v, float but) => v + (but - v) * e; brume = Vers(brume, (float)W.fog); nuages = Vers(nuages, Nuages.TryGetValue(W.k, out var n) ? n : .05f); poudre = Vers(poudre, Poudre.TryGetValue(W.k, out var pq) ? pq : 0); vent = Vers(vent, (float)W.wind); chute = Vers(chute, (float)W.fall); aurore = Vers(aurore, (float)Temps.Aurora(S)); temps += dt;
-            hauteur = h; airSoleil = .0012f + (1 - brume) * .0042f + chute * .0012f; airLampes = .016f + (1 - brume) * .04f + chute * .018f; volutes = Mathf.Clamp01(poudre * .9f); jour = Mathf.Clamp01((h + .06f) / .3f); nuit = 1 - Mathf.Clamp01((h + .16f) / .22f); dedans = dt <= 0 ? (interieur ? 1 : 0) : Mathf.MoveTowards(dedans, interieur ? 1 : 0, dt * 2.5f);
+            hauteur = h; airSoleil = .0016f + (1 - brume) * .0042f + chute * .0012f + .0085f * (1 - Repere.Lisse(.1f, .45f, h)); airLampes = .016f + (1 - brume) * .04f + chute * .018f; volutes = Mathf.Clamp01(poudre * .9f); jour = Mathf.Clamp01((h + .06f) / .3f); nuit = 1 - Mathf.Clamp01((h + .16f) / .22f); dedans = dt <= 0 ? (interieur ? 1 : 0) : Mathf.MoveTowards(dedans, interieur ? 1 : 0, dt * 2.5f);
             Color z = Color.Lerp(A.zenith, B.zenith, k), hz = Color.Lerp(A.horizon, B.horizon, k), so = Color.Lerp(A.soleil, B.soleil, k), ci = Color.Lerp(A.ciel, B.ciel, k), sl = Color.Lerp(A.sol, B.sol, k), voile = Blanc * (.03f + .85f * jour), gris = Gris * (.04f + .85f * jour);
             hz = Color.Lerp(hz, voile, poudre * .85f); z = Color.Lerp(z, voile, poudre * .5f); hz = Color.Lerp(hz, gris, nuages > .5f ? (nuages - .5f) * .8f : 0); horizon = hz;
 

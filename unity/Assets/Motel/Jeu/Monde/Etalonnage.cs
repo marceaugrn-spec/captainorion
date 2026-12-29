@@ -17,11 +17,11 @@ namespace Motel.Vue
             Jour = V(.05f, 14, 10, -3, 0, "#74808f", "#87837b", 0, .32f, 1.15f, .16f),
             Dore = V(.08f, 14, 14, 12, 3, "#66789a", "#9c876a", 10, .55f, 1.0f, .22f),
             Bleue = V(.25f, 10, 8, -10, 2, "#5f75a4", "#8b8590", 5, .55f, .95f, .24f),
-            Nuit = V(.45f, 14, 2, -12, 0, "#5b72a0", "#8f877a", -5, .6f, .9f, .28f),
-            Aurore = V(.4f, 14, 16, -10, -6, "#5a7a98", "#7f8c80", -5, .75f, .85f, .26f),
-            Blizzard = V(.0f, -8, -22, -9, 0, "#7a838f", "#7f8388", 0, .5f, 1.0f, .2f),
-            Piece = V(.3f, 10, 6, 6, 2, "#747c8a", "#918571", 5, .4f, 1.05f, .22f),
-            Veillee = V(.2f, 12, 10, 8, 2, "#66738c", "#9a876a", 10, .55f, 1.0f, .3f);
+            Nuit = V(.55f, 12, -8, -5, 0, "#687893", "#8f877a", -5, .6f, .9f, .26f),
+            Aurore = V(.5f, 12, 4, -5, -4, "#5a7a98", "#7f8c80", -5, .75f, .85f, .26f),
+            Blizzard = V(.1f, -4, -24, -6, 0, "#7a838f", "#7f8388", 0, .5f, 1.0f, .2f),
+            Piece = V(.3f, 8, -4, -16, -2, "#767d89", "#89847b", 5, .4f, 1.05f, .2f),
+            Veillee = V(.3f, 10, -4, -12, -2, "#6e788a", "#8e8475", 8, .55f, 1.0f, .26f);
 
         readonly ColorAdjustments c; readonly WhiteBalance b; readonly SplitToning s; readonly Bloom h; readonly Vignette g; readonly FilmGrain grain; Vue vue; bool pret; public float Exposition => c ? c.postExposure.value : 0;
         public Etalonnage(Volume v) { if (!v) return; var p = v.profile; T Prendre<T>() where T : VolumeComponent { if (!p.TryGet<T>(out var e)) e = p.Add<T>(true); e.active = true; e.SetAllOverridesTo(true); return e; } c = Prendre<ColorAdjustments>(); b = Prendre<WhiteBalance>(); s = Prendre<SplitToning>(); h = Prendre<Bloom>(); g = Prendre<Vignette>(); grain = Prendre<FilmGrain>(); grain.type.value = FilmGrainLookup.Thin1; }

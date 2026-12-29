@@ -5,7 +5,7 @@ const rectD = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 export const TRACKS = [[[0, 44], [6, 70], [16, 100], [18, 140]], [[60, 36], [66, 10], [58, -24], [66, -54]], [[-60, 36], [-64, 0], [-74, -50], [-88, -92]], [[72, -100], [110, -118], [150, -124]]];
 export function trackD(x, z) { let m = 1e9; for (const t of TRACKS) for (let i = 1; i < t.length; i++) { const [ax, az] = t[i - 1], [bx, bz] = t[i], dx = bx - ax, dz = bz - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - dx * k, z - az - dz * k)); } return m; }
 const L = PLACES.lac, ICE_Y = -.46; export const LAKE_R = 27;
-const lakeR = (x, z) => Math.hypot(x - L.x, (z - L.z) * 1.12) * (1 - .05 * Math.sin(Math.atan2(z - L.z, x - L.x) * 3 + 1));
+export const lakeR = (x, z) => Math.hypot(x - L.x, (z - L.z) * 1.12) * (1 - .05 * Math.sin(Math.atan2(z - L.z, x - L.x) * 3 + 1));
 export const onIce = (x, z) => lakeR(x, z) < LAKE_R - .5;
 // congères repoussées au bord de la route par le chasse-neige (interrompues aux accès)
 const GAPS = [[[-26, 26], [-66, -54], [54, 66], [-146, -90], [78, 114]], [[-7, 7]]];

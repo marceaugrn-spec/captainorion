@@ -37,7 +37,7 @@ namespace Motel.Vue
     /// <summary>Phares du véhicule conduit : s'allument seuls à la nuit et dans la neige, éclairent la route et percent l'air glacé.</summary>
     public static class Phares
     {
-        static readonly int P = Shader.PropertyToID("_MotelPhareP"), D = Shader.PropertyToID("_MotelPhareD"), C = Shader.PropertyToID("_MotelPhareC"); static float force; public static float Force => force; static readonly Color Teinte = new Color(1, .87f, .66f) * 3.4f;
+        static readonly int P = Shader.PropertyToID("_MotelPhareP"), D = Shader.PropertyToID("_MotelPhareD"), C = Shader.PropertyToID("_MotelPhareC"); static float force; public static float Force => force; static readonly Color Teinte = new Color(1, .87f, .66f) * 2.1f;
         public static void Avancer(float dt, Engin e, Ambiance a)
         {
             float but = e != null && e.v.fuel > 0 ? Mathf.Clamp01(Mathf.Max((.75f - a.jour) * 2, a.PoudreActuelle * 1.6f - .3f)) : 0; force = Mathf.MoveTowards(force, but, dt * 4); if (e == null) force = 0; Shader.SetGlobalColor(C, new Color(Teinte.r * force, Teinte.g * force, Teinte.b * force, force)); if (force <= 0) return;

@@ -48,7 +48,7 @@ namespace Motel.Vue
         {
             Demarrage.Pas = 1 / 30f; Ecran.Marges = new Vector4(59, 0, 59, 21); Sauvegarde.Dossier = Path.Combine(Application.temporaryCachePath, "essai"); for (int i = 1; i < 4; i++) Sauvegarde.Effacer(i); PlayerPrefs.DeleteAll(); P.reglages.qualite = 2; P.AppliquerReglages(); P.ui.menus.Titre(); ecran = Touchscreen.current ?? InputSystem.AddDevice<Touchscreen>(); yield return Images(20);
             Dit($"écran {Ecran.L}x{Ecran.H}, {P.nature.foret.Nombre} arbres"); yield return Photo("titre"); var n = Texte("Nouvelle partie"); Verifie(n != null, "le menu titre propose Nouvelle partie"); if (n == null) yield break; yield return Toucher(n); yield return Photo("bienvenue"); var o = Texte("Ouvrir le motel"); Verifie(o != null, "la fenêtre de bienvenue s'ouvre au doigt"); if (o != null) yield return Toucher(o); if (P.mode != "jeu") P.Commencer(null, 1); yield return Images(20); Verifie(P.mode == "jeu" && P.ui.ModeActuel == "pied", "la partie commence"); yield return Photo("arrivee");
-            yield return Deplacements(); yield return Travail(); yield return Ecrans(); yield return Decor(); yield return Conduite(); yield return Paysages(); yield return Fiabilite();
+            yield return Deplacements(); yield return Travail(); yield return Ecrans(); yield return Decor(); yield return Conduite(); yield return Paysages(); yield return Image(); yield return Fiabilite();
         }
         IEnumerator Deplacements()
         {
@@ -79,6 +79,15 @@ namespace Motel.Vue
         {
             Heure(12.4); yield return Aller(9, 34, Math.PI + .25, .08f, 20); yield return Photo("motel_midi"); Heure(21.5, "clair", true); yield return Aller(9, 34, Math.PI + .25, .02f, 20); yield return Photo("motel_aurore"); yield return Aller(1.5, -1, Math.PI, .1f, 20); yield return Photo("cour_feu"); Heure(13, "tempete"); yield return Aller(4, 30, Math.PI, .1f, 25); yield return Photo("blizzard"); Heure(15.4); foreach (var k in new[] { "lac", "village", "station", "sommet" }) if (Db.Places.TryGetValue(k, out var q)) { yield return Aller(q.x - 14, q.z + 20, Math.Atan2(14, -20), .1f, 20); yield return Photo("lieu_" + k); }
             Heure(9.5, "neige"); yield return Aller(1.2, 21, .2, .06f); P.adam.lacet = .2 + Math.PI; yield return Images(12); yield return Photo("adam_portrait");
+        }
+        /// <summary>Instances, reflets, lumière volumétrique et étalonnage : on vérifie qu'ils agissent vraiment, puis on photographie avec et sans.</summary>
+        IEnumerator Image()
+        {
+            Heure(12.4); int r0 = P.reflets.Captures; yield return Aller(9, 34, Math.PI + .25, .08f, 60); Verifie(P.F.instances.Objets > 20 && P.F.instances.Appels < P.F.instances.Objets, $"instances : {P.F.instances.Objets} objets en {P.F.instances.Appels} appels"); yield return Images(120); Verifie(P.reflets.Captures > r0, $"reflets du dehors capturés ({P.reflets.Captures - r0})");
+            yield return Aller(62, 58, -.15, .05f, 40); Verifie(P.nature.sousbois.Nombre > 40, $"sous-bois : {P.nature.sousbois.Nombre} plantes autour d'Adam"); yield return Photo("rayons"); P.volume.actif = false; yield return Images(30); yield return Photo("rayons_sans"); P.volume.actif = true;
+            var l = Db.Places["lac"]; Heure(15); yield return Aller(l.x, l.z + 31, Math.PI, .06f, 40); Verifie(P.nature.miroir.Actif, "le lac reflète le paysage"); yield return Photo("lac_miroir"); int r1 = P.reflets.Captures; Heure(20); yield return Aller(2, 9, Math.PI / 2, .12f, 60); Verifie(P.reflets.Captures > r1, "reflets de la pièce capturés"); yield return Photo("accueil_soir");
+            for (int s = 0; s < 3; s++) { P.reglages.style = s; yield return Images(4); yield return Photo("couleurs_" + s); } P.reglages.style = 1; float a = P.etalonnage.Exposition; Heure(12.4); yield return Aller(9, 34, Math.PI + .25, .08f, 90); Verifie(Mathf.Abs(P.etalonnage.Exposition - a) > .02f, "l'étalonnage change entre l'intérieur et le dehors");
+            var S = P.G.S; Heure(22); var e = P.adam.Engin(S.veh.First().id); yield return Aller(e.v.x + 2.5, e.v.z, -Math.PI / 2); P.adam.Monter(e); yield return Images(40); Verifie(Phares.Force > .9f, "les phares s'allument la nuit"); yield return Photo("phares"); for (int i = 0; i < 60 && !P.adam.Descendre(); i++) yield return null; yield return Images(6);
         }
         IEnumerator Fiabilite()
         {

@@ -102,10 +102,10 @@ def mat_pierre():
     ecrire('pierre', c * (.45 + .55 * lisse(0, 20, e))[..., None], h, .6, .25 + .75 * lisse(0, 22, e), .2 * m + .06 + .05 * n01(grain), 1)
 def mat_platre():
     a = bruit(81, 2, 30, 1.5); b = bruit(82, 14, 160, .9, 1, 1.4); c0 = .93 + a * .012 + b * .008; ecrire('platre', np.stack([c0, c0 * .994, c0 * .985], -1), a * 1.6 + b * .7, .34, 1, .14 + .02 * b, 1)
-def dalles(s, nb, cols, brill, jeu, bis, grain, force, joint, quin=False):
+def dalles(s, nb, cols, brill, jeu, bis, grain, force, joint, quin=False, creux=.6):
     Y, X = np.mgrid[0:N, 0:N].astype(float); b = N / nb; j = (Y / b).astype(int); xx = X + (j % 2) * b * .5 * quin; i = (xx / b).astype(int) % nb; u = xx % b; v = Y % b; e = np.minimum(np.minimum(u, b - u), np.minimum(v, b - v)); m = lisse(jeu, jeu + 2, e); g = lisse(jeu, jeu + bis, e); r = rng(s); to = r.random((nb, nb))[j, i]; q = bruit(s + 1, 3, 80, 1.1); f = bruit(s + 2, 50, 400, .3); c = rampe(np.clip(to * .45 + n01(q) * .45 + n01(f) * .1, 0, 1), *cols); c = c * m[..., None] + hexc(joint) * (1 - m[..., None]) * (.9 + .1 * n01(f)[..., None]); ti = r.uniform(-1, 1, (2, nb, nb)); h = g * 6 + grain * (q * 1.1 + f * .4) + m * (ti[0][j, i] * (u / b - .5) + ti[1][j, i] * (v / b - .5)) * 1.3
-    return c, h, force, .4 + .6 * g, brill * m + .08 * (1 - m) - .05 * n01(q) * grain
-def mat_faience(): ecrire('faience', *dalles(91, 12, [(0, '#f6f9fa'), (.6, '#e9eff1'), (1, '#dbe4e8')], .78, 2.4, 7, .06, .42, '#aab4b8'))
+    return c, h, force, 1 - creux * (1 - g), brill * m + .08 * (1 - m) - .05 * n01(q) * grain
+def mat_faience(): ecrire('faience', *dalles(91, 12, [(0, '#f6f9fa'), (.6, '#e9eff1'), (1, '#dbe4e8')], .78, 2.4, 7, .06, .2, '#c3cbce', creux=.18))
 def mat_ardoise(): ecrire('ardoise', *dalles(95, 4, [(0, '#707983'), (.5, '#59626c'), (1, '#424a53')], .42, 3, 7, 1.0, .5, '#363c43', True))
 def mat_gres(): ecrire('gres', *dalles(99, 5, [(0, '#d3c9b8'), (.5, '#bdb19d'), (1, '#a3967f')], .4, 3.2, 8, .5, .45, '#857c6e'))
 def mat_roche():
