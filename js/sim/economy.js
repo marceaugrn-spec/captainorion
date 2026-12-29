@@ -1,7 +1,7 @@
 // Banque, prêts, factures, bilans, commandes fournisseurs, chantiers.
-import { PRODUCTS, ROLES, BUILDS, DAYS_PER_SEASON, WEATHER } from '../data.js';
+import { PRODUCTS, ROLES, BUILDS, DAYS_PER_SEASON, WEATHER, VEHICLES } from '../data.js';
 import { dayOf, hourOf, rnd, clamp } from './state.js';
-import { ROOMS, defaultFurniture } from '../layout.js';
+import { ROOMS, defaultFurniture, VEH_SPOTS } from '../layout.js';
 export const Economy = {
   pay(n, cat, label) {                      // n > 0 recette, n < 0 dépense
     const S = this.S; n = Math.round(n); if (!n) return; S.money += n; if (n > 0) S.st.earn += n;
@@ -19,6 +19,8 @@ export const Economy = {
     S.orders.push({ id: S.nextId++, cart: { ...cart }, eta, st: 'route' }); return true;
   },
   buyDirect(k, n) { const p = Math.round(PRODUCTS[k].price * PRODUCTS[k].unit * .88) * n; if (!this.can(p)) return false; this.pay(-p, 'Achats', `${n} × ${PRODUCTS[k].name} au souk`); return true; },
+  buyVehicle(k) { const S = this.S, d = VEHICLES[k], p = VEH_SPOTS.find(q => !S.veh.some(v => Math.hypot(v.x - q.x, v.z - q.z) < 3.4)); if (!p || !this.can(d.price)) return false; this.pay(-d.price, 'Véhicules', d.name); S.veh.push({ id: S.nextId++, k, x: p.x, z: p.z, ry: p.ry, fuel: d.tank * .6, hp: 100, cargo: {} }); this.emit('veh'); return true; },
+  sellVehicle(id) { const S = this.S, v = S.veh.find(q => q.id === id); if (!v || S.veh.length < 2 || this.driving === id || Object.keys(v.cargo).length) return false; this.pay(VEHICLES[v.k].price * .5 * (.5 + v.hp / 200), 'Véhicules', `Vente : ${VEHICLES[v.k].name}`); S.veh = S.veh.filter(q => q !== v); this.emit('veh'); return true; },
   stepOrders(dt) {
     const S = this.S, bad = S.weather.k === 'tempete' || this.sandAvg() > .72;
     for (const o of S.orders) {

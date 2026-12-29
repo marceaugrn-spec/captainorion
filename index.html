@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dar Adam</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="claude:search" content="Dar Adam : jeu de simulation hôtelière en 3D. On dirige un riad au bord des dunes du Maghreb : accueil des clients, ménage des chambres, réservations, employés, restaurant, travaux, décoration, conduite et déblayage du sable.">
+<meta name="theme-color" content="#14284f">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-mode="load">
+<canvas id="c" aria-label="Vue du riad en 3D"></canvas>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="ui"></div>
+<output id="fps" hidden></output>
+<div id="load"><p class="ar" lang="ar" dir="rtl">دار آدم</p><h1>Dar Adam</h1><div class="track"><i id="lb"></i></div><p id="lt">Chargement du riad</p></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
