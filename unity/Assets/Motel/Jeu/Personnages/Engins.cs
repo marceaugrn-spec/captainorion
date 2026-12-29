@@ -34,6 +34,17 @@ namespace Motel.Vue
         public void Detruire() { o.SetActive(false); Repere.Detruire(o); }
     }
 
+    /// <summary>Phares du véhicule conduit : s'allument seuls à la nuit et dans la neige, éclairent la route et percent l'air glacé.</summary>
+    public static class Phares
+    {
+        static readonly int P = Shader.PropertyToID("_MotelPhareP"), D = Shader.PropertyToID("_MotelPhareD"), C = Shader.PropertyToID("_MotelPhareC"); static float force; public static float Force => force; static readonly Color Teinte = new Color(1, .87f, .66f) * 3.4f;
+        public static void Avancer(float dt, Engin e, Ambiance a)
+        {
+            float but = e != null && e.v.fuel > 0 ? Mathf.Clamp01(Mathf.Max((.75f - a.jour) * 2, a.PoudreActuelle * 1.6f - .3f)) : 0; force = Mathf.MoveTowards(force, but, dt * 4); if (e == null) force = 0; Shader.SetGlobalColor(C, new Color(Teinte.r * force, Teinte.g * force, Teinte.b * force, force)); if (force <= 0) return;
+            var t = e.o.transform; var p = t.TransformPoint(new Vector3(0, .85f, (float)e.D.l * .5f + .1f)); var d = t.TransformDirection(new Vector3(0, -.075f, 1)).normalized; Shader.SetGlobalVector(P, new Vector4(p.x, p.y, p.z, 1f / (46 * 46))); Shader.SetGlobalVector(D, new Vector4(d.x, d.y, d.z, .885f));
+        }
+    }
+
     /// <summary>Voiture de client ou camion de livraison : simple décor mobile.</summary>
     public class Voiture
     {

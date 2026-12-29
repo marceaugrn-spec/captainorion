@@ -7,6 +7,7 @@ Shader "Motel/Decor"
         _Echelle ("Échelle", Float) = 1
         _Lampe ("Lampes de la pièce", Range(0,2)) = 1
         _Neige ("Neige", Range(0,1)) = 0
+        _Vent ("Souplesse au vent", Range(0,4)) = 0
         _Alpha ("Alpha", Range(0,1)) = 1
         [Toggle(_DYNAMIQUE)] _Dyn ("Objet mobile", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Faces ("Faces cachées", Float) = 2

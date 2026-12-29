@@ -32,7 +32,7 @@ namespace Motel.Vue
                 urp = Object.Instantiate(a); QualitySettings.renderPipeline = urp;   // ne pas modifier le fichier du projet
 #endif
             }
-            QualitySettings.vSyncCount = 0; Appliquer();
+            QualitySettings.vSyncCount = 0; QualitySettings.realtimeReflectionProbes = true; Appliquer();
         }
         public void Appliquer()
         {

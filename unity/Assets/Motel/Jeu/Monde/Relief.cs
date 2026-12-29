@@ -14,11 +14,11 @@ namespace Motel.Vue
         public static readonly double[][] Forets = { V(-78, -34, 36), V(112, -34, 34), V(30, -84, 34), V(138, -80, 28), V(62, 92, 40), V(-48, 92, 42), V(-150, -46, 36), V(-176, 78, 30), V(-104, 78, 30), V(150, 82, 36), V(-24, -92, 34), V(-34, -170, 42), V(62, -170, 38), V(186, -20, 30), V(-60, 6, 13), V(64, 0, 12), V(-150, -130, 34), V(80, 170, 34), V(-60, 178, 36) };
         static double[] V(params double[] v) => v;
 
-        static double DistPiste(double x, double z)
+        public static double DistPiste(double x, double z)
         {
             double m = 1e9; foreach (var t in Pistes) for (int i = 2; i < t.Length; i += 2) { double ax = t[i - 2], az = t[i - 1], dx = t[i] - ax, dz = t[i + 1] - az, k = U.Clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); m = Math.Min(m, U.Hypot(x - ax - dx * k, z - az - dz * k)); } return m;
         }
-        static double Lac(double x, double z) => U.Hypot(x - 78, (z + 78) * 1.12) * (1 - .05 * Math.Sin(Math.Atan2(z + 78, x - 78) * 3 + 1));
+        public static double Lac(double x, double z) => U.Hypot(x - 78, (z + 78) * 1.12) * (1 - .05 * Math.Sin(Math.Atan2(z + 78, x - 78) * 3 + 1));
         public static bool SurGlace(double x, double z) => Lac(x, z) < RayonLac - .5;
 
         static readonly double[] TrousN = { -26, 26, -66, -54, 54, 66, -146, -90, 78, 114 }, TrousS = { -7, 7 };

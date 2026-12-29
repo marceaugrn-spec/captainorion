@@ -27,7 +27,7 @@ namespace Motel
         public static string S(int n) => n > 1 ? "s" : "";
         /// <summary>1234567 → « 1 234 567 »</summary>
         public static string Nb(double n) => Math.Round(n).ToString("#,0", Fr);
-        public static readonly System.Globalization.NumberFormatInfo Fr = new System.Globalization.NumberFormatInfo { NumberGroupSeparator = "\u202f", NumberDecimalSeparator = ",", NumberGroupSizes = new[] { 3 } };
+        public static readonly System.Globalization.NumberFormatInfo Fr = new System.Globalization.NumberFormatInfo { NumberGroupSeparator = "\u00a0", NumberDecimalSeparator = ",", NumberGroupSizes = new[] { 3 } };
     }
 
     /// <summary>Point du plan, en mètres. Le nord du motel est vers les z négatifs.</summary>

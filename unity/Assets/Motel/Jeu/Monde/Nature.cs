@@ -8,19 +8,19 @@ namespace Motel.Vue
     public class Nature
     {
         class Secteur { public GameObject o; public double x, z, r; public bool vu = true; }
-        readonly List<Secteur> secteurs = new List<Secteur>(); readonly Fabrique F; readonly Transform racine; readonly Renderer[] bois; public readonly List<Box> obstacles = new List<Box>(); public readonly List<Lampes.Lampe> lampes = new List<Lampes.Lampe>(); public readonly Dictionary<string, List<Vector3>> fumees = new Dictionary<string, List<Vector3>>();
-        public readonly List<InfoPassant> passants = new List<InfoPassant>(); public readonly InfoBois[] coupes; public InfoPeche peche; public readonly Foret foret; float attente;
+        readonly List<Secteur> secteurs = new List<Secteur>(); readonly Fabrique F; readonly Transform racine; readonly MeshRenderer[] bois; public readonly List<Box> obstacles = new List<Box>(); public readonly List<Lampes.Lampe> lampes = new List<Lampes.Lampe>(); public readonly Dictionary<string, List<Vector3>> fumees = new Dictionary<string, List<Vector3>>();
+        public readonly List<InfoPassant> passants = new List<InfoPassant>(); public readonly InfoBois[] coupes; public InfoPeche peche; public readonly Foret foret; public readonly Sousbois sousbois; public readonly Miroir miroir; float attente;
 
         public Nature(Fabrique f, Transform parent)
         {
             F = f; racine = f.Vide("Nature", parent).transform; var n = f.C.nature; var inf = n.Infos;
             foreach (var m in n.maillages)
             {
-                if (m.nom.StartsWith("sapin") || m.nom.StartsWith("tronc") || m.nom.StartsWith("rocher") || m.nom == "bois_mort") continue; bool sol = m.nom.StartsWith("sol_"); var r = f.Objet(n, m.nom, racine, false, !sol && m.nom != "montagnes" && m.nom != "lac"); var b = m.mesh.bounds; if (sol) secteurs.Add(new Secteur { o = r.gameObject, x = -b.center.x, z = b.center.z, r = 60 });
+                if (m.nom.StartsWith("sapin") || m.nom.StartsWith("tronc") || m.nom.StartsWith("rocher") || m.nom == "bois_mort" || Sousbois.Est(m.nom)) continue; bool sol = m.nom.StartsWith("sol_"); var r = f.Objet(n, m.nom, racine, false, !sol && m.nom != "montagnes" && m.nom != "lac"); if (m.nom == "lac") r.gameObject.layer = Couches.Miroir; var b = m.mesh.bounds; if (sol) secteurs.Add(new Secteur { o = r.gameObject, x = -b.center.x, z = b.center.z, r = 60 });
             }
-            var ro = f.Vide("Rochers", racine).transform; int k = 0; if (inf.rochers != null) foreach (var p in inf.rochers) { var r = f.Objet(n, "rocher_" + k++ % 3, ro, true); r.transform.localPosition = Repere.P(p[0], p[1], p[2]); r.transform.localRotation = Repere.R(p[3]); r.transform.localScale = Vector3.one * p[4]; secteurs.Add(new Secteur { o = r.gameObject, x = p[0], z = p[2], r = -90 }); if (p[4] > .8f) obstacles.Add(Carre(p[0], p[2], p[4] * 1.1, 1.2)); }
-            coupes = inf.bois ?? new InfoBois[0]; bois = new Renderer[coupes.Length]; for (int i = 0; i < coupes.Length; i++) { var r = bois[i] = f.Objet(n, "bois_mort", racine, true); r.transform.localPosition = Repere.P(coupes[i].x, Relief.H(coupes[i].x, coupes[i].z), coupes[i].z); r.transform.localRotation = Repere.R(i * 1.3); }
-            foret = new Foret(f.C); if (inf.arbres != null) foreach (var a in inf.arbres) { foret.Ajouter(a[0], a[1], a[2], a[3], a[4]); double c = .55 * a[4]; obstacles.Add(Carre(a[0], a[2], c, 9)); }
+            var ro = f.Vide("Rochers", racine).transform; int k = 0; if (inf.rochers != null) foreach (var p in inf.rochers) { var r = f.Objet(n, "rocher_" + k++ % 3, ro, true); r.transform.localPosition = Repere.P(p[0], p[1], p[2]); r.transform.localRotation = Repere.R(p[3]); r.transform.localScale = Vector3.one * p[4]; f.instances.Suivre(r); secteurs.Add(new Secteur { o = r.gameObject, x = p[0], z = p[2], r = -90 }); if (p[4] > .8f) obstacles.Add(Carre(p[0], p[2], p[4] * 1.1, 1.2)); }
+            coupes = inf.bois ?? new InfoBois[0]; bois = new MeshRenderer[coupes.Length]; for (int i = 0; i < coupes.Length; i++) { var r = bois[i] = f.Objet(n, "bois_mort", racine, true); r.transform.localPosition = Repere.P(coupes[i].x, Relief.H(coupes[i].x, coupes[i].z), coupes[i].z); r.transform.localRotation = Repere.R(i * 1.3); f.instances.Suivre(r); }
+            foret = new Foret(f.C); sousbois = new Sousbois(f.C); miroir = new Miroir(racine); RenderPipelineManager.beginCameraRendering += Reflechir; if (inf.arbres != null) foreach (var a in inf.arbres) { foret.Ajouter(a[0], a[1], a[2], a[3], a[4]); double c = .55 * a[4]; obstacles.Add(Carre(a[0], a[2], c, 9)); }
             foreach (var L in Db.Places.Values)
             {
                 var p = f.C.lieux.Info(L.k); var o = f.Vide(L.name, racine); var r = f.Objet(f.C.lieux, L.k, o.transform); f.Accessoires(p, o.transform); secteurs.Add(new Secteur { o = o, x = L.x, z = L.z, r = L.r }); if (p == null) continue;
@@ -28,10 +28,13 @@ namespace Motel.Vue
                 if (p.fumees != null) { var l = fumees[L.k] = new List<Vector3>(); foreach (var q in p.fumees) l.Add(new Vector3(q[0], q[1], q[2])); } if (p.passants != null) passants.AddRange(p.passants); if (p.peche != null) peche = p.peche;
             }
         }
+        /// <summary>Les sapins sont dessinés caméra par caméra : il faut aussi les montrer aux caméras de reflet.</summary>
+        void Reflechir(ScriptableRenderContext x, Camera c) { if (c.cameraType == CameraType.Reflection) foret.Refleter(c, 90); else if (miroir.Est(c)) foret.Refleter(c, 170); }
+        public void Dispose() { RenderPipelineManager.beginCameraRendering -= Reflechir; miroir.Dispose(); }
         static Box Carre(double x, double z, double c, double h) => new Box { x0 = x - c / 2, x1 = x + c / 2, z0 = z - c / 2, z1 = z + c / 2, h = h };
         public void Avancer(float dt, double x, double z, Etat S, Camera cam, float qualite)
         {
-            foret.Dessiner(cam, qualite); if ((attente -= dt) > 0) return; attente = .3f; double loin = Mathf.Lerp(190, 330, qualite); foreach (var s in secteurs) { bool v = U.Hypot(x - s.x, z - s.z) - s.r < loin; if (v != s.vu) s.o.SetActive(s.vu = v); }
+            foret.Dessiner(cam, qualite); sousbois.Dessiner(cam, qualite); miroir.Avancer(dt, cam, qualite); if ((attente -= dt) > 0) return; attente = .3f; double loin = Mathf.Lerp(190, 330, qualite); foreach (var s in secteurs) { bool v = U.Hypot(x - s.x, z - s.z) - s.r < loin; if (v != s.vu) s.o.SetActive(s.vu = v); }
             for (int i = 0; i < bois.Length; i++) { bool v = S.Flag("b" + coupes[i].i) < S.t; if (bois[i].enabled != v) bois[i].enabled = v; }
         }
         public void Rafraichir() => attente = 0;
@@ -68,13 +71,11 @@ namespace Motel.Vue
         }
         static void Vider(Paquet p) { if (p != null) { p.pres.Clear(); p.loin.Clear(); } }
         static void Mettre(Paquet p, Matrix4x4 m, bool pres) { if (p != null) (pres ? p.pres : p.loin).Add(m); }
-        static void Tracer(Paquet p, Camera cam)
+        static void Tracer(Paquet p, Camera cam) { if (p == null) return; Instances.Tracer(p.mesh, p.mats, p.pres, true, cam); Instances.Tracer(p.mesh, p.mats, p.loin, false, cam); }
+        /// <summary>Silhouettes simples pour les reflets.</summary>
+        public void Refleter(Camera cam, float portee)
         {
-            if (p == null) return; for (int k = 0; k < 2; k++)
-            {
-                var l = k == 0 ? p.pres : p.loin; if (l.Count == 0) continue;
-                for (int i = 0; i < p.mats.Length; i++) { var rp = new RenderParams(p.mats[i]) { worldBounds = Monde, shadowCastingMode = k == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, lightProbeUsage = LightProbeUsage.Off, camera = cam }; Graphics.RenderMeshInstanced(rp, p.mesh, i, l); }
-            }
+            var c = cam.transform.position; portee *= portee; for (int e = 0; e < 3; e++) Vider(paquets[e, 2]); foreach (var t in arbres) if ((t.p - c).sqrMagnitude < portee) Mettre(paquets[t.e, 2], t.m, false); for (int e = 0; e < 3; e++) if (paquets[e, 2] != null) Instances.Tracer(paquets[e, 2].mesh, paquets[e, 2].mats, paquets[e, 2].loin, false, cam);
         }
     }
 }

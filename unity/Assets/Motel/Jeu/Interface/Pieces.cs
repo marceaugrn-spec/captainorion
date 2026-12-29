@@ -44,7 +44,7 @@ namespace Motel.Vue
         public static VisualElement Segments<TV>(TV v, Action<TV> regle, params (TV v, string t)[] l) { var o = B("segs"); foreach (var q in l) { Button b = null; b = Bouton(q.t, () => { foreach (var e in o.Children()) e.EnableInClassList("on", e == b); regle(q.v); }, "seg"); b.EnableInClassList("on", EqualityComparer<TV>.Default.Equals(v, q.v)); o.Add(b); } return o; }
         public static VisualElement Glissiere(string t, float v, float a, float b, Action<float> regle) { var s = new Slider(a, b) { value = v }; s.RegisterValueChangedCallback(e => regle(e.newValue)); s.AddToClassList("gliss"); return Ligne(t, s); }
         public static VisualElement Boutons(params object[] l) => B("btns", l);
-        public static string Kr(double n) => U.Nb(n) + "\u202fkr"; public static string Virg(double n, string f = "0.0") => n.ToString(f, U.Fr);
+        public static string Kr(double n) => U.Nb(n) + "\u00a0kr"; public static string Virg(double n, string f = "0.0") => n.ToString(f, U.Fr);
     }
 
     /// <summary>Note de 0 à 5 étoiles, au dixième près.</summary>

@@ -7,8 +7,8 @@ namespace Motel.Vue
     /// <summary>Transforme les modèles de l'atelier en objets affichés, avec le bon matériau pour chaque partie.</summary>
     public class Fabrique
     {
-        public readonly Catalogue C; readonly Dictionary<string, Material> enseignes = new Dictionary<string, Material>(); Mesh _perle, _carre, _flamme, _panneau;
-        static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), Teinte = Shader.PropertyToID("_Teinte"), Force = Shader.PropertyToID("_Force"), Phase = Shader.PropertyToID("_Phase"), Repos = Shader.PropertyToID("_Repos");
+        public readonly Catalogue C; public readonly Instances instances = new Instances(); readonly Dictionary<string, Material> enseignes = new Dictionary<string, Material>(); Mesh _perle, _carre, _flamme, _panneau;
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), Teinte = Shader.PropertyToID("_Teinte"), Force = Shader.PropertyToID("_Force"), Phase = Shader.PropertyToID("_Phase"), Repos = Shader.PropertyToID("_Repos"), Rond = Shader.PropertyToID("_Rond");
         public Fabrique(Catalogue c) { C = c; }
 
         public Material Matiere(string groupe, bool mobile)
@@ -34,12 +34,12 @@ namespace Motel.Vue
         public MeshRenderer Meuble(FurnItem f, Transform parent)
         {
             var r = Objet(C.meubles, f.k, parent, true, true); if (!r) return null; r.transform.localPosition = Repere.P(f.x, .024, f.z); r.transform.localRotation = Repere.R(f.r * Mathf.PI / 2);
-            var d = Db.Furn[f.k]; if (!d.rug) { var o = OmbreDouce(r.transform, (float)d.w * 1.25f, (float)d.d * 1.25f, false); o.transform.localPosition = new Vector3(0, .012f, 0); } return r;
+            var d = Db.Furn[f.k]; if (!d.rug) { var o = OmbreDouce(r.transform, (float)d.w * 1.25f, (float)d.d * 1.25f, false); o.transform.localPosition = new Vector3(0, .012f, 0); } instances.Suivre(r); return r;
         }
         /// <summary>Ombre de contact : un carré sombre sous l'objet, bien moins cher qu'une vraie ombre.</summary>
         public MeshRenderer OmbreDouce(Transform parent, float w, float d, bool rond = true)
         {
-            var r = Simple("ombre", parent, Carre, C.ombre); r.transform.localScale = new Vector3(w, 1, d); if (!rond) { var b = new MaterialPropertyBlock(); b.SetFloat("_Rond", 0); r.SetPropertyBlock(b); } return r;
+            var r = Simple("ombre", parent, Carre, C.ombre); r.transform.localScale = new Vector3(w, 1, d); var b = new MaterialPropertyBlock(); b.SetFloat(Rond, rond ? 1 : 0); r.SetPropertyBlock(b); return r;   // valeur par exemplaire : toutes les ombres partent en un seul appel
         }
         public MeshRenderer Perle(Transform parent, Vector3 p, float r) { var m = Simple("voyant", parent, PerleMesh, C.lampe); m.transform.localPosition = p; m.transform.localScale = Vector3.one * r; return m; }
         public static void Couleur(Renderer r, Color c, MaterialPropertyBlock b) { b.Clear(); b.SetColor(Teinte, c.linear * 2.2f); b.SetFloat(Repos, 1); r.SetPropertyBlock(b); }

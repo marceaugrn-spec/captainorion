@@ -19,13 +19,14 @@ namespace Motel.Vue
         static readonly int Ciel = Id("_MotelCiel"), Sol = Id("_MotelSol"), Interieur = Id("_MotelInterieur"), Horizon = Id("_MotelHorizon"), Zenith = Id("_MotelZenith"), Brume = Id("_MotelBrume"), Force = Id("_MotelForce"), Vent = Id("_MotelVent"), CSoleilC = Id("_CielSoleilC"), CSoleil = Id("_CielSoleil"), CP = Id("_CielP"),
             FD = Id("_FloconsDecalage"), FV = Id("_FloconsVent"), FC = Id("_FloconsCouleur"), FP = Id("_FloconsP");
 
-        public readonly Light soleil; public float vent = .2f, nuit, jour = 1, aurore, chute, clarte = 1, dedans, lampesInt = 1, lampesExt = 1, feu = 1; public Color horizon; float nuages, poudre, brume = 1, temps; Vector3 decalage; readonly MeshRenderer flocons;
+        public readonly Light soleil; public float vent = .2f, nuit, jour = 1, aurore, chute, clarte = 1, dedans, lampesInt = 1, lampesExt = 1, feu = 1; /// <summary>Hauteur du soleil, et ce que l'air renvoie de lumière : utilisés par l'étalonnage et la lumière volumétrique.</summary>
+        public float hauteur, airSoleil, airLampes, volutes; public float PoudreActuelle => poudre; public bool volumes; public Color horizon; float nuages, poudre, brume = 1, temps; Vector3 decalage; readonly MeshRenderer flocons;
 
         public Ambiance(Catalogue c, Light l, Transform parent)
         {
             soleil = l; soleil.type = LightType.Directional; soleil.shadows = LightShadows.Soft; soleil.shadowStrength = .96f; RenderSettings.skybox = c.ciel; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.fog = false; RenderSettings.sun = soleil; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             const int N = 1800; var v = new Vector3[N * 4]; var u = new Vector2[N * 4]; var t = new int[N * 6]; var rnd = new System.Random(5); for (int i = 0; i < N; i++) { var p = new Vector3((float)rnd.NextDouble(), (float)rnd.NextDouble(), (float)rnd.NextDouble()); for (int k = 0; k < 4; k++) { v[i * 4 + k] = p; u[i * 4 + k] = new Vector2(k & 1, k >> 1); } int a = i * 4, b = i * 6; t[b] = a; t[b + 1] = a + 2; t[b + 2] = a + 3; t[b + 3] = a; t[b + 4] = a + 3; t[b + 5] = a + 1; }
-            var o = new GameObject("flocons"); o.transform.SetParent(parent, false); o.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = "flocons", vertices = v, uv = u, triangles = t, bounds = new Bounds(Vector3.zero, Vector3.one * 5000) }; flocons = o.AddComponent<MeshRenderer>(); flocons.sharedMaterial = c.flocons; Fabrique.Regler(flocons, false, false);
+            var o = new GameObject("flocons"); o.transform.SetParent(parent, false); o.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = "flocons", vertices = v, uv = u, triangles = t, bounds = new Bounds(Vector3.zero, Vector3.one * 5000) }; o.layer = Couches.Flocons; flocons = o.AddComponent<MeshRenderer>(); flocons.sharedMaterial = c.flocons; Fabrique.Regler(flocons, false, false);
         }
 
         /// <summary>dt = 0 place tout de suite l'ambiance voulue.</summary>
@@ -33,7 +34,7 @@ namespace Motel.Vue
         {
             double a = Temps.SunAlt(S.t); var W = Db.Weather[S.weather.k]; int i = 0; while (i < Cles.Length - 2 && Cles[i + 1].a < a) i++; Cle A = Cles[i], B = Cles[i + 1]; float k = Mathf.Clamp01((float)((a - A.a) / (B.a - A.a))), e = dt <= 0 ? 1 : Repere.Suivi(.5f, dt), h = (float)a;
             float Vers(float v, float but) => v + (but - v) * e; brume = Vers(brume, (float)W.fog); nuages = Vers(nuages, Nuages.TryGetValue(W.k, out var n) ? n : .05f); poudre = Vers(poudre, Poudre.TryGetValue(W.k, out var pq) ? pq : 0); vent = Vers(vent, (float)W.wind); chute = Vers(chute, (float)W.fall); aurore = Vers(aurore, (float)Temps.Aurora(S)); temps += dt;
-            jour = Mathf.Clamp01((h + .06f) / .3f); nuit = 1 - Mathf.Clamp01((h + .16f) / .22f); dedans = dt <= 0 ? (interieur ? 1 : 0) : Mathf.MoveTowards(dedans, interieur ? 1 : 0, dt * 2.5f);
+            hauteur = h; airSoleil = .0012f + (1 - brume) * .0042f + chute * .0012f; airLampes = .016f + (1 - brume) * .04f + chute * .018f; volutes = Mathf.Clamp01(poudre * .9f); jour = Mathf.Clamp01((h + .06f) / .3f); nuit = 1 - Mathf.Clamp01((h + .16f) / .22f); dedans = dt <= 0 ? (interieur ? 1 : 0) : Mathf.MoveTowards(dedans, interieur ? 1 : 0, dt * 2.5f);
             Color z = Color.Lerp(A.zenith, B.zenith, k), hz = Color.Lerp(A.horizon, B.horizon, k), so = Color.Lerp(A.soleil, B.soleil, k), ci = Color.Lerp(A.ciel, B.ciel, k), sl = Color.Lerp(A.sol, B.sol, k), voile = Blanc * (.03f + .85f * jour), gris = Gris * (.04f + .85f * jour);
             hz = Color.Lerp(hz, voile, poudre * .85f); z = Color.Lerp(z, voile, poudre * .5f); hz = Color.Lerp(hz, gris, nuages > .5f ? (nuages - .5f) * .8f : 0); horizon = hz;
 
@@ -44,7 +45,7 @@ namespace Motel.Vue
 
             ci = Color.Lerp(ci, Vert, aurore * .3f); float am = Mathf.Lerp(.62f, .74f, jour) * (1 + nuages * .12f); Shader.SetGlobalColor(Ciel, ci * am); Shader.SetGlobalColor(Sol, sl * (am * .72f));
             Shader.SetGlobalColor(Interieur, Color.Lerp(new Color(.030f, .028f, .034f), new Color(.20f, .19f, .185f), jour)); Shader.SetGlobalColor(Horizon, hz); Shader.SetGlobalColor(Zenith, z);
-            float portee = Mathf.Lerp(24, 620, Mathf.Pow(brume, 1.3f)); Shader.SetGlobalVector(Brume, new Vector4(1 / portee, Mathf.Lerp(1.05f, 1.55f, brume), temps, .22f * (1 - nuages) * (1 - nuit)));
+            float portee = Mathf.Lerp(24, 620, Mathf.Pow(brume, 1.3f)); Shader.SetGlobalVector(Brume, new Vector4(1 / portee, Mathf.Lerp(1.05f, 1.55f, brume), temps, (volumes ? .1f : .22f) * (1 - nuages) * (1 - nuit)));
             feu = .88f + .12f * Mathf.Sin(temps * 13) * Mathf.Sin(temps * 7.7f); lampesInt = courant ? .5f + .5f * nuit : .05f; lampesExt = courant ? Mathf.Clamp01(nuit * 1.15f + poudre * .5f) : .02f; Shader.SetGlobalVector(Force, new Vector4(lampesInt, lampesExt, feu, .85f));
             Shader.SetGlobalVector(Vent, new Vector4(-1, .35f, vent, temps)); Shader.SetGlobalColor(CSoleilC, so); Shader.SetGlobalVector(CP, new Vector4(nuit, nuages, poudre * .8f, aurore));
 

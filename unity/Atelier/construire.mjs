@@ -71,7 +71,9 @@ const LOTS = {
   async terrain() {
     const K = new Kits(), t = T.buildTerrain(K), L = t.maillages.map(m => ({ nom: m.nom, brut: 1, P: m.P, N: m.N, C: m.C, U: m.U, D: [], I: { [m.groupe]: m.I } })), b = assembler('balises', K); b.L = null; L.push(b); const E = []; for (let i = 0; i < 3; i++) E.push(assembler('rocher_' + i, kit(k => T.rocher(k, i * 2.3 + 1)))); E.push(assembler('bois_mort', kit(T.troncCouche))); await propre(E, .4);
     const F = []; for (let e = 0; e < S.ESPECES.length; e++) for (let l = 0; l < 3; l++) { const s = S.sapin(e, l), m = { nom: `sapin_${e}_${l}`, brut: 1, uvFixe: 1, P: s.feuillage.P, N: s.feuillage.N, C: s.feuillage.C, U: s.feuillage.U, D: [], I: { feuillage: s.feuillage.I } }; F.push(m); if (s.tronc) { const q = assembler(`tronc_${e}_${l}`, kit(s.tronc)); F.push(q); } }
-    ecrire('nature', [...L, ...E, ...F], { rochers: arrondi(t.rochers), arbres: arrondi(T.treeSpots()), bois: T.WOOD });
+    const B = []; for (const n in S.SOUSBOIS) B.push(assembler(n, kit(S.SOUSBOIS[n]))); await propre(B, .3);
+    { const s = S.sapin(1, 2), m = { nom: 'pousse', brut: 1, uvFixe: 1, P: s.feuillage.P.map(v => v * .2), N: s.feuillage.N, C: s.feuillage.C, U: s.feuillage.U, D: [], I: { feuillage: s.feuillage.I } }; for (let i = 1; i < m.P.length; i += 3) m.P[i] -= .18; B.push(m); }
+    ecrire('nature', [...L, ...E, ...F, ...B], { rochers: arrondi(t.rochers), arbres: arrondi(T.treeSpots()), bois: T.WOOD });
   },
   async meubles() {
     const L = []; for (const k in D.FURN) L.push(assembler(k, kit(K => furnGeo(k).meuble(Object.assign(K.m('vc'), { ctx: 'meuble' }))))); for (const [n, f] of Object.entries(AC.OBJETS)) L.push(assembler(n, kit(K => f(K.m('vc'), K)))); ecrire('meubles', await propre(L, .45));

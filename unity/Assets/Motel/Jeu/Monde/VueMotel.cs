@@ -68,10 +68,10 @@ namespace Motel.Vue
             foreach (var d in Plan.Doors.Values)
             {
                 var p = portes[d.id] = new Porte { plan = d, o = F.Vide("porte " + d.id, racine) }; bool dbl = d.id == "main", ch = d.room != null && Plan.Rooms[d.room].type == "chalet"; p.o.transform.localPosition = Repere.P(d.x, 0, d.z); p.o.transform.localRotation = Repere.R(d.alongX ? 0 : Mathf.PI / 2);
-                foreach (float s in dbl ? new[] { -1f, 1f } : new[] { -1f }) { var r = F.Objet(F.C.motel, dbl ? (s < 0 ? "porte_entree_g" : "porte_entree_d") : ch ? "porte_chalet" : d.room != null ? "porte_chambre" : d.w > 1.2 ? "porte_large" : "porte_service", p.o.transform, true); if (!r) continue; r.transform.localPosition = Repere.P(s * d.w / 2, .02, 0); p.battants.Add((r.transform, s)); }
+                foreach (float s in dbl ? new[] { -1f, 1f } : new[] { -1f }) { var r = F.Objet(F.C.motel, dbl ? (s < 0 ? "porte_entree_g" : "porte_entree_d") : ch ? "porte_chalet" : d.room != null ? "porte_chambre" : d.w > 1.2 ? "porte_large" : "porte_service", p.o.transform, true); if (!r) continue; r.transform.localPosition = Repere.P(s * d.w / 2, .02, 0); p.battants.Add((r.transform, s)); F.instances.Suivre(r); }
                 if (dbl) { p.ouverte = true; p.a = 1; } if (d.room == null) continue;
                 var c = Plan.Rooms[d.room]; double e = ch ? .3 : .19; var q = c.At(-e, c.doorV + .85); double ry = c.Dir(-1, 0) * Math.PI / 2; var pl = F.Enseigne(d.room, .36f, .22f, racine, Repere.P(q.x, 1.75, q.z), Repere.R(ry), .12f); pl.transform.SetParent(p.o.transform, true); var et = F.Perle(racine, Repere.P(q.x, 1.54, q.z), .045f); et.transform.SetParent(p.o.transform, true); chambres[d.room].etat = et;
-                var g = c.At(-.2, c.doorV); var b = F.Objet(F.C.motel, "planches_porte", racine, true); if (b) { b.transform.localPosition = Repere.P(g.x, 0, g.z); b.transform.localRotation = Repere.R(ry); b.transform.SetParent(p.o.transform, true); p.planches = b.gameObject; }
+                var g = c.At(-.2, c.doorV); var b = F.Objet(F.C.motel, "planches_porte", racine, true); if (b) { b.transform.localPosition = Repere.P(g.x, 0, g.z); b.transform.localRotation = Repere.R(ry); b.transform.SetParent(p.o.transform, true); F.instances.Suivre(b); p.planches = b.gameObject; }
             }
         }
         static Color Etat(string s) { switch (s) { case "libre": return Vert; case "reservee": return Repere.Hex("#5aa9ff"); case "occupee": return Repere.Hex("#e2553d"); case "sale": return Repere.Hex("#f0a830"); case "nettoyage": return Repere.Hex("#e8e04f"); case "panne": return Repere.Hex("#c04fe0"); default: return Repere.Hex("#555555"); } }
@@ -95,6 +95,12 @@ namespace Motel.Vue
             }
         }
         public static void Battre(Porte p) { float e = p.a * p.a * (3 - 2 * p.a); foreach (var (t, s) in p.battants) t.localRotation = Quaternion.Euler(0, s * e * 94.5f, 0); }
+        /// <summary>Murs de la pièce où l'on se trouve, pour y caler les reflets. Null dehors et sous les galeries.</summary>
+        public static (string cle, double x0, double z0, double x1, double z1)? PieceDe(Etat S, double x, double z)
+        {
+            var c = Plan.ChaletAt(S, x, z); if (c != null) return (c.id, c.x0, c.z0, c.x1, c.z1); if (!Plan.InMotel(x, z)) return null; foreach (var r in Plan.Rooms.Values) if (r.type != "chalet" && r.Contains(x, z)) return (r.id, r.x0, r.z0, r.x1, r.z1);
+            if (z > 4) return x < -6 ? ("reserve", -18, 4, -6, 12) : x > 6 ? ("restaurant", 6, 4, 18, 12) : ("accueil", -6, 4, 6, 12); if (z < -16 && Math.Abs(x) < 6) return ("sauna", -6, -24, 6, -16); return null;
+        }
         public void SansAttendre() => attente = 0;
 
         public List<Lampes.Lampe> LampesActives(List<Lampes.Lampe> ailleurs)

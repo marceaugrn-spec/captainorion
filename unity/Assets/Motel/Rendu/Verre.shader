@@ -23,7 +23,7 @@ Shader "Motel/Verre"
             half4 Pixel(P i, bool face : SV_IsFrontFace) : SV_Target
             {
                 half3 N = normalize(i.n) * (face ? 1 : -1), V = GetWorldSpaceNormalizeViewDir(i.p); half f = 1 - saturate(dot(N, V)); f = f * f * f; half g = SAMPLE_TEXTURE2D_ARRAY(_MotelCouleurs, sampler_MotelCouleurs, i.p.xy * .5 + i.p.zz * .5, 17).r; g = saturate(g * 1.6 - .55) * _Givre;
-                half a = saturate(.08 + f * .7 + g); half3 c = CielReflet(reflect(-V, N)) * (.06 + f * .75) * i.ciel + (_MotelCiel.rgb * i.ciel + _MotelInterieur.rgb) * g + half3(1.5, .86, .4) * (_Lampe * _MotelForce.y * i.ciel * .42); return half4(Brume(c, i.p, i.ciel, V) , a);
+                half a = saturate(.08 + f * .7 + g); half3 c = Environnement(i.p, reflect(-V, N), .12, i.ciel, 0) * (.06 + f * .75) + (_MotelCiel.rgb * i.ciel + _MotelInterieur.rgb) * g + half3(1.5, .86, .4) * (_Lampe * _MotelForce.y * i.ciel * .42); return half4(Brume(c, i.p, i.ciel, V) , a);
             }
             ENDHLSL
         }

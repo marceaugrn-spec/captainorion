@@ -35,7 +35,7 @@ namespace Motel.Vue
     [Serializable]
     public class Reglages
     {
-        public int ips = 60; public int qualite = -1; public bool eco, courseAuto, compteur, vibrations = true; public float musique = .45f, effets = .8f, ambiance = .6f, sensibilite = 1;
+        public int ips = 60; public int qualite = -1, style = 1; public bool eco, courseAuto, compteur, vibrations = true; public float musique = .45f, effets = .8f, ambiance = .6f, sensibilite = 1;
         public static Reglages Charger() { try { var s = PlayerPrefs.GetString("reglages", ""); return s == "" ? new Reglages() : JsonUtility.FromJson<Reglages>(s) ?? new Reglages(); } catch { return new Reglages(); } }
         public void Garder() { PlayerPrefs.SetString("reglages", JsonUtility.ToJson(this)); PlayerPrefs.Save(); }
     }

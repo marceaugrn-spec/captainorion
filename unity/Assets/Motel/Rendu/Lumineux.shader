@@ -13,17 +13,18 @@ Shader "Motel/Lumineux"
             #pragma vertex Sommet
             #pragma fragment Pixel
             #pragma shader_feature_local _IMAGE
+            #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Motel.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _Teinte; half _Repos, _Lampe, _Fenetre;
             CBUFFER_END
-            struct E { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; half4 info : TEXCOORD1; };
+            struct E { float4 p : POSITION; half4 n : NORMAL; half4 c : COLOR; float2 uv : TEXCOORD0; half4 info : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct P { float4 h : SV_POSITION; float3 p : TEXCOORD0; half3 n : TEXCOORD1; half4 c : TEXCOORD2; float2 uv : TEXCOORD3; half ciel : TEXCOORD4; };
             P Sommet(E i)
             {
-                P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.c = i.c; o.uv = i.uv;
+                UNITY_SETUP_INSTANCE_ID(i); P o; o.p = TransformObjectToWorld(i.p.xyz); o.h = TransformWorldToHClip(o.p); o.n = TransformObjectToWorldNormal(i.n.xyz); o.c = i.c; o.uv = i.uv;
             #if defined(_IMAGE)
                 o.ciel = CielDynamique(o.p);
             #else
@@ -37,7 +38,7 @@ Shader "Motel/Lumineux"
             #if defined(_IMAGE)
                 Matiere m = (Matiere)0; m.base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb; m.brillance = .25; m.occ = 1; m.ciel = i.ciel; m.lampe = LampesDynamiques(i.p, N); m.emission = m.base * _Teinte.rgb * (f * _Repos); return Eclairer(m, i.p, N, V);
             #else
-                half3 t = i.c.rgb * i.c.rgb * 4; half bas = lerp(1, .55 + .45 * saturate(i.uv.y), _Fenetre); half3 c = _Teinte.rgb * lerp(half3(1, 1, 1), t / max(.2, max(t.r, max(t.g, t.b))), .55 * (1 - _Fenetre)) * (_Repos + f) * bas; c += CielReflet(reflect(-V, N)) * (.12 * _Fenetre); return half4(Brume(c, i.p, i.ciel, V), 1);
+                half3 t = i.c.rgb * i.c.rgb * 4; half bas = lerp(1, .55 + .45 * saturate(i.uv.y), _Fenetre); half3 c = _Teinte.rgb * lerp(half3(1, 1, 1), t / max(.2, max(t.r, max(t.g, t.b))), .55 * (1 - _Fenetre)) * (_Repos + f) * bas; c += Environnement(i.p, reflect(-V, N), .1, i.ciel, 0) * (.14 * _Fenetre); return half4(Brume(c, i.p, i.ciel, V), 1);
             #endif
             }
             ENDHLSL

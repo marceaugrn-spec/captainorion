@@ -27,7 +27,7 @@ Shader "Motel/Terrain"
             {
                 Matiere m = (Matiere)0; half3 N = normalize(i.n), V = GetWorldSpaceNormalizeViewDir(i.p); float2 q = i.p.xz * .22; float dist = distance(_WorldSpaceCameraPos, i.p); half tas = saturate(i.c.g + _Tassee);
                 half4 b = SAMPLE_TEXTURE2D_ARRAY(_MotelReliefs, sampler_MotelReliefs, q, 15); half3 c = SAMPLE_TEXTURE2D_ARRAY(_MotelCouleurs, sampler_MotelCouleurs, q, 15).rgb; half roche = saturate(i.c.r * 1.3); half2 rel = b.rg * 2 - 1; half occ = i.c.a * lerp(1, b.a, .6);
-                [branch] if (tas > .02) { half4 b2 = SAMPLE_TEXTURE2D_ARRAY(_MotelReliefs, sampler_MotelReliefs, q * 1.7, 16); c = lerp(c, SAMPLE_TEXTURE2D_ARRAY(_MotelCouleurs, sampler_MotelCouleurs, q * 1.7, 16).rgb, tas); rel = lerp(rel, b2.rg * 2 - 1, tas); }
+                [branch] if (tas > .02) { half4 b2 = SAMPLE_TEXTURE2D_ARRAY(_MotelReliefs, sampler_MotelReliefs, q * 1.7, 16); c = lerp(c, SAMPLE_TEXTURE2D_ARRAY(_MotelCouleurs, sampler_MotelCouleurs, q * 1.7, 16).rgb, tas); rel = lerp(rel, b2.rg * 2 - 1, tas); b.b = b2.b; }
                 [branch] if (roche > .02)
                 {
                     float3 k = i.p * .06; half3 w = abs(N); w *= w; w *= w; w /= w.x + w.y + w.z;
@@ -41,7 +41,7 @@ Shader "Motel/Terrain"
                     float2 t = i.p.xz * _MotelTracesP.z; float e = _MotelTracesP.w * 1.5; half d0 = SAMPLE_TEXTURE2D_LOD(_MotelTraces, sampler_MotelTraces, t, 0).r, dx = SAMPLE_TEXTURE2D_LOD(_MotelTraces, sampler_MotelTraces, t + float2(e, 0), 0).r, dz = SAMPLE_TEXTURE2D_LOD(_MotelTraces, sampler_MotelTraces, t + float2(0, e), 0).r;
                     N = normalize(N + half3(dx - d0, 0, dz - d0) * (2.6 * bord)); occ *= 1 - d0 * bord * .5; c *= lerp(half3(1, 1, 1), half3(.8, .87, .97), d0 * bord);
                 }
-                m.base = c; m.brillance = lerp(.32, .12, roche); m.occ = occ; m.ciel = i.ciel; m.neige = 1 - roche; m.lampe = LampesDynamiques(i.p, N); return Eclairer(m, i.p, N, V);
+                m.base = c; m.brillance = lerp(lerp(.3, saturate(b.b * 1.35), tas), .12, roche); m.occ = occ; m.ciel = i.ciel; m.neige = 1 - roche; m.lampe = LampesDynamiques(i.p, N); return Eclairer(m, i.p, N, V);
             }
             ENDHLSL
         }

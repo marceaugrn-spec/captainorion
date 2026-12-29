@@ -41,7 +41,7 @@ namespace Motel.Vue
     {
         [Header("Modèles")] public LotDePieces motel; public LotDePieces nature, lieux, meubles, vehicules, betes, humains;
         [Header("Textures")] public Texture2DArray couleurs; public Texture2DArray reliefs; public CoucheTexture[] couches; public ImageNommee[] enseignes;
-        [Header("Matériaux")] public Material decor; public Material mobile, neige, terrain, sapin, tronc, lampe, fenetre, enseigne, glace, glacon, eau, verre, ciel, flocons, fumee, flamme, ombre, trace;
+        [Header("Matériaux")] public Material decor; public Material mobile, neige, terrain, sapin, tronc, lampe, fenetre, enseigne, glace, glacon, eau, verre, ciel, flocons, fumee, flamme, ombre, trace, volume, herbe;
         [Header("Interface")] public PanelSettings panneau; public StyleSheet style; public Font titre, texte, texteGras;
 
         public int Couche(string nom) { for (int i = 0; i < couches.Length; i++) if (couches[i].nom == nom) return i; return 0; }
