@@ -152,7 +152,7 @@ export function animate(h, dt, mode, speed = 0, o = {}) {
     else if (mode === 'shovel') { const w = Math.sin(t * 4.6); arms(-.75 + w * .45, -.45 + w * .5, -.7, -.5, -.2, .1); T(b[B.chest], .38 + w * .2, .25 * w); }
     else if (mode === 'wave') { arms(.02, -2.6 + Math.sin(t * 8) * .1, -.2, -.35 + Math.sin(t * 8) * .3, .1, -.35); }
     else if (mode === 'salam') { arms(.03, -.95, -.15, -1.75, .1, .5); T(b[B.chest], .06 + br); }
-    else if (mode === 'hips') { arms(.28, .28, -1.55, -1.55, .62, -.62); T(b[B.chest], br, Math.sin(t * .5) * .04); }
+    else if (mode === 'hips') { T(b[B.armL], .3, 0, .72); T(b[B.armR], .3, 0, -.72); T(b[B.foreL], -.45, 0, -1.55); T(b[B.foreR], -.45, 0, 1.55); T(b[B.chest], br, Math.sin(t * .5) * .04); }
     else if (mode === 'desk') arms(-.72 + Math.sin(t * 6) * .03, -.72 - Math.sin(t * 6) * .03, -.72, -.72, .02, -.02);
     else arms(mv ? s * A * .95 : br * 2, mv ? -s * A * .95 : br * 2, mv ? -.25 - run * 1.1 : -.16, mv ? -.25 - run * 1.1 : -.16);
   }
