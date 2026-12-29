@@ -16,7 +16,7 @@ namespace Motel.Editeur
     /// Lit les modèles fabriqués par l'atelier (.piece) : un en-tête JSON, puis les sommets et les triangles tels que la carte graphique les attend.
     /// Sommet de 32 octets : position, normale, couleur, uv, matière (couche, ciel, métal, brillance), lampes précalculées.
     /// </summary>
-    [ScriptedImporter(2, "piece")]
+    [ScriptedImporter(3, "piece")]
     public class ImporteurPiece : ScriptedImporter
     {
         [StructLayout(LayoutKind.Sequential)] struct Sommet { public Vector3 p; public uint n, c, uv, info, lampe; }
@@ -38,7 +38,12 @@ namespace Motel.Editeur
         }
         static bool Vrai(JToken t) => t != null && (t.Type == JTokenType.Boolean ? (bool)t : t.Type == JTokenType.Integer && (int)t != 0);
         /// <summary>Une seule copie en mémoire, côté carte graphique.</summary>
-        static void Verrouiller(Mesh m) { var s = new SerializedObject(m); var p = s.FindProperty("m_IsReadable"); if (p != null) { p.boolValue = false; s.ApplyModifiedPropertiesWithoutUndo(); } }
+        static void Verrouiller(Mesh m)
+        {
+            // une fois envoyé à la puce graphique, un modèle ne doit plus occuper la mémoire du jeu : sans m_Keep…, Unity en garde une deuxième copie
+            var s = new SerializedObject(m); foreach (var n in new[] { "m_IsReadable", "m_KeepVertices", "m_KeepIndices" }) { var p = s.FindProperty(n); if (p == null) { Debug.LogError("MOTEL modèle : réglage introuvable " + n); continue; } p.boolValue = false; }
+            s.ApplyModifiedPropertiesWithoutUndo();
+        }
         /// <summary>Squelette au repos : douze os sans rotation (mêmes positions que dans Pantin).</summary>
         static Matrix4x4[] Poses(JArray os) { if (os == null) return null; var l = new Matrix4x4[os.Count]; for (int i = 0; i < l.Length; i++) l[i] = Matrix4x4.Translate(-Repere.P((float)os[i][0], (float)os[i][1], (float)os[i][2])); return l; }
         // Personnages : position et normale en pleine précision (le squelette les déplace), le reste compact dans un second flux.
