@@ -27,6 +27,7 @@ half4 Pixel(Passage i, bool face : SV_IsFrontFace) : SV_Target
     m.base = a.rgb * lerp(half3(1, 1, 1), t, a.a); N = Bosse(N, i.p, i.uv, b.rg * 2 - 1, 1); m.brillance = clamp(b.b * i.mat.z * 2, 0, .96); m.metal = i.mat.y; m.occ = i.c.a * b.a; m.ciel = i.l.a; m.neige = _Neige;
 #if defined(_DYNAMIQUE)
     m.lampe = LampesDynamiques(i.p, N); m.peau = abs(couche - 23) < .5 ? 1 : 0;
+    half bord = 1 - saturate(dot(N, V)); m.lampe += (m.lampe + lerp(_MotelInterieur.rgb, _MotelCiel.rgb, m.ciel)) * (bord * bord * bord * 1.2);   // liseré du tissu et des cheveux : la silhouette se détache du décor
 #else
     m.lampe = i.l.rgb;
 #endif

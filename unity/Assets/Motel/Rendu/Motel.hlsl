@@ -46,7 +46,8 @@ half3 LampesDynamiques(float3 p, half3 N)
     for (int i = 0; i < _MotelLampeN; i++)
     {
         float3 a = step(_MotelLampeMin[i].xyz, p) * step(p, _MotelLampeMax[i].xyz), v = _MotelLampeP[i].xyz - p; float d2 = dot(v, v), f = saturate(1 - d2 * _MotelLampeP[i].w);
-        o += Tiede(_MotelLampeC[i].rgb) * (f * f / (d2 + .35) * saturate((dot(v, N) * rsqrt(d2 + 1e-4) + .15) / 1.15) * a.x * a.y * a.z);
+        // part directe, puis lumière renvoyée par les murs et le sol : sans elle, un personnage vu de dos est noir
+        o += Tiede(_MotelLampeC[i].rgb) * (f * a.x * a.y * a.z * (f / (d2 + .35) * saturate((dot(v, N) * rsqrt(d2 + 1e-4) + .15) / 1.15) + (.55 - .15 * N.y) / (1 + d2 * .22)));
     }
     return o;
 }
