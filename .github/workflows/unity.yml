@@ -42,10 +42,9 @@ jobs:
       - run: pip install -q numpy pillow scipy
       - name: Fabriquer les modèles, leur lumière et les textures
         run: |
-          cd unity/Atelier && p=""
-          python3 textures.py > /tmp/t.txt 2>&1 & p="$p $!"
+          cd unity/Atelier && python3 textures.py | tail -n 2 && python3 enseignes.py && p=""   # les modèles ont besoin de la couleur moyenne des textures
           for l in motel "lieux terrain" "meubles vehicules betes humains"; do node construire.mjs $l > "/tmp/m${l%% *}.txt" 2>&1 & p="$p $!"; done
-          r=0; for i in $p; do wait $i || r=1; done; tail -n 4 /tmp/t.txt /tmp/m*.txt; exit $r
+          r=0; for i in $p; do wait $i || r=1; done; tail -n 4 /tmp/m*.txt; exit $r
       - run: tar czf modeles.tgz unity/Assets/Motel/Art
       - uses: actions/upload-artifact@v4
         with: { name: modeles, path: modeles.tgz, retention-days: 3, compression-level: 0 }
