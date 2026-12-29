@@ -54,7 +54,7 @@ namespace Motel.Editeur
         }
         public static ImageNommee[] Enseignes()
         {
-            var l = new List<ImageNommee>(); foreach (var f in Directory.GetFiles("Assets/Motel/Art/Enseignes", "*.png").Select(f => f.Replace('\\', '/')).OrderBy(f => f)) { Regler(f, i => { i.mipmapEnabled = true; i.wrapMode = TextureWrapMode.Clamp; i.anisoLevel = 4; i.alphaSource = TextureImporterAlphaSource.None; }, TextureImporterFormat.ASTC_5x5, 1024); l.Add(new ImageNommee { nom = Path.GetFileNameWithoutExtension(f), image = AssetDatabase.LoadAssetAtPath<Texture2D>(f) }); } return l.ToArray();
+            var l = new List<ImageNommee>(); foreach (var f in Directory.GetFiles("Assets/Motel/Art/Enseignes", "*.png").Select(f => f.Replace('\\', '/')).OrderBy(f => f)) { Regler(f, i => { i.mipmapEnabled = true; i.npotScale = TextureImporterNPOTScale.ToNearest; i.wrapMode = TextureWrapMode.Clamp; i.anisoLevel = 4; i.alphaSource = TextureImporterAlphaSource.None; }, TextureImporterFormat.ASTC_5x5, 1024); l.Add(new ImageNommee { nom = Path.GetFileNameWithoutExtension(f), image = AssetDatabase.LoadAssetAtPath<Texture2D>(f) }); } return l.ToArray();
         }
         /// <summary>Branches de sapin découpées : la transparence garde son épaisseur de loin.</summary>
         public static Texture2D Branches(string dossier)
