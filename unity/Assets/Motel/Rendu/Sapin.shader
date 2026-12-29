@@ -31,6 +31,8 @@ Shader "Motel/Sapin"
             half4 Pixel(P i) : SV_Target
             {
                 half4 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); a.a = saturate((a.a - _Coupe) / max(fwidth(a.a), .0001) + .5); clip(a.a - .02);
+                // les branches collées à la caméra s'effacent en pointillé : on voit toujours Adam
+                float2 e = floor(i.h.xy); float pres = distance(_WorldSpaceCameraPos, i.p); clip(smoothstep(.9, 3, pres) - .98 * frac(52.9829189 * frac(dot(e, float2(.06711056, .00583715)))));
                 Matiere m = (Matiere)0; half3 N = normalize(i.n); m.base = a.rgb * lerp(i.nuance, 1, saturate(a.b * 1.5 - .5)); m.brillance = .15; m.occ = lerp(.25, 1, i.c.a); m.ciel = lerp(.35, 1, i.c.a); m.neige = saturate(a.b * 1.5 - .5) * .6; m.lampe = LampesDynamiques(i.p, N); half4 c = Eclairer(m, i.p, N, GetWorldSpaceNormalizeViewDir(i.p)); c.a = a.a; return c;
             }
             ENDHLSL
