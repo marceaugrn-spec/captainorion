@@ -11,7 +11,6 @@ on:
         description: "Exporter aussi le projet iPhone"
         type: boolean
         default: true
-concurrency: { group: unity, cancel-in-progress: true }
 permissions: { contents: write }
 env:
   IMAGE: unityci/editor:ubuntu-6000.3.31f1-ios-4
@@ -50,6 +49,7 @@ jobs:
         with: { name: modeles, path: modeles.tgz, retention-days: 3, compression-level: 0 }
   unity:
     name: Projet Unity
+    concurrency: { group: licence-unity, cancel-in-progress: true }   # une seule licence : un seul Unity à la fois
     needs: atelier
     runs-on: ubuntu-latest
     timeout-minutes: 150

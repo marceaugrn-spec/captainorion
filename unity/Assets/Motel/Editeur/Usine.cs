@@ -75,14 +75,19 @@ namespace Motel.Editeur
         {
             if (!File.Exists(Scene)) ToutPreparer(); o.scenes = new[] { Scene }; Directory.CreateDirectory(Path.GetDirectoryName(o.locationPathName)); var r = BuildPipeline.BuildPlayer(o); var s = r.summary; Debug.Log($"MOTEL compilation {o.target} : {s.result}, {s.totalErrors} erreur(s), {s.totalSize >> 20} Mo, {s.totalTime.TotalMinutes:0.0} min"); foreach (var e in r.steps.SelectMany(p => p.messages).Where(m => m.type == LogType.Error || m.type == LogType.Exception).Take(20)) Debug.Log("MOTEL erreur : " + e.content); if (s.result != BuildResult.Succeeded) throw new Exception("MOTEL : compilation échouée");
         }
-        [UnityEditor.MenuItem("Motel/Exporter pour iPhone")] public static void ExporterIOS() => Compiler(new BuildPlayerOptions { target = BuildTarget.iOS, targetGroup = BuildTargetGroup.iOS, locationPathName = Sortie + "/ios" });
+        [UnityEditor.MenuItem("Motel/Exporter pour iPhone")] public static void ExporterIOS()
+        {
+            if (!File.Exists(Scene)) ToutPreparer(); var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); if (!c.couleurs || !c.reliefs || c.couleurs.format != TextureFormat.ASTC_6x6) throw new Exception("MOTEL : le catalogue ne contient pas les textures compressées pour l'iPhone.");
+            Compiler(new BuildPlayerOptions { target = BuildTarget.iOS, targetGroup = BuildTargetGroup.iOS, locationPathName = Sortie + "/ios" });
+        }
 
         /// <summary>Version pour ordinateur, sans compression iPhone, qui sert aux essais automatiques et aux images.</summary>
         [UnityEditor.MenuItem("Motel/Construire la version d'essai")]
         public static void ConstruireEssai()
         {
-            if (!File.Exists(Scene)) ToutPreparer(); var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); var (a, b) = (c.couleurs, c.reliefs); try { (c.couleurs, c.reliefs) = Textures.Tableaux(G, "_essai", 512, false); EditorUtility.SetDirty(c); AssetDatabase.SaveAssets(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.OpenGLCore }); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x); PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; Compiler(new BuildPlayerOptions { target = BuildTarget.StandaloneLinux64, targetGroup = BuildTargetGroup.Standalone, locationPathName = Sortie + "/essai/motel" }); }
-            finally { (c.couleurs, c.reliefs) = (a, b); EditorUtility.SetDirty(c); foreach (var n in new[] { "couleurs_essai", "reliefs_essai" }) AssetDatabase.DeleteAsset($"{G}/{n}.asset"); AssetDatabase.SaveAssets(); }
+            if (!File.Exists(Scene)) ToutPreparer(); var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); try { (c.couleurs, c.reliefs) = Textures.Tableaux(G, "_essai", 512, false); EditorUtility.SetDirty(c); AssetDatabase.SaveAssets(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.OpenGLCore }); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x); PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; Compiler(new BuildPlayerOptions { target = BuildTarget.StandaloneLinux64, targetGroup = BuildTargetGroup.Standalone, locationPathName = Sortie + "/essai/motel" }); }
+            finally { c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); (c.couleurs, c.reliefs) = (AssetDatabase.LoadAssetAtPath<Texture2DArray>(G + "/couleurs.asset"), AssetDatabase.LoadAssetAtPath<Texture2DArray>(G + "/reliefs.asset")); EditorUtility.SetDirty(c);   // la compilation libère les objets chargés : on les relit
+                foreach (var n in new[] { "couleurs_essai", "reliefs_essai" }) AssetDatabase.DeleteAsset($"{G}/{n}.asset"); AssetDatabase.SaveAssets(); }
         }
     }
 }
