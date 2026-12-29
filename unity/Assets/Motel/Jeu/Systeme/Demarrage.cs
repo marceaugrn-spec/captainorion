@@ -16,7 +16,7 @@ namespace Motel.Vue
             void Dit(string e) => Debug.Log($"MOTEL démarrage {Time.realtimeSinceStartup:0.0} s : {e}"); Dit("interface"); Pret = false; Screen.sleepTimeout = SleepTimeout.NeverSleep; Qualite.Rythme(60); var ui = new Interface(document, catalogue); ui.Chargement(.08f, "Ouverture du motel"); yield return null; yield return null;
             Dit("moteur"); Shader.SetGlobalTexture("_MotelCouleurs", catalogue.couleurs); Shader.SetGlobalTexture("_MotelReliefs", catalogue.reliefs); P = new Partie(catalogue, cam, soleil, transform, volume); ui.Chargement(.35f, "La neige recouvre la vallée"); yield return null;
             Dit("nature"); P.ConstruireNature(); ui.Chargement(.6f, "Adam enfile sa parka"); yield return null; Dit("partie"); P.ui = ui; ui.Relier(P); P.Charger(Partie.Vitrine()); ui.Chargement(.85f, "Les lanternes s’allument"); yield return null; Dit("titre"); P.Titre(true); yield return P.Portraiturer(); Dit("portraits faits"); ui.Chargement(1, "Bienvenue au motel !"); yield return null; ui.FinChargement(); System.GC.Collect(); Dit("prêt"); Pret = true; Natif.Pret();
-#if UNITY_STANDALONE || UNITY_EDITOR
+#if UNITY_STANDALONE || UNITY_EDITOR || UNITY_WEBGL
             Pilote.Lancer(this);
 #endif
         }

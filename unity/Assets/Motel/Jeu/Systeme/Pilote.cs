@@ -1,4 +1,4 @@
-#if UNITY_STANDALONE || UNITY_EDITOR
+#if UNITY_STANDALONE || UNITY_EDITOR || UNITY_WEBGL
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -13,26 +13,50 @@ using Fas = UnityEngine.InputSystem.TouchPhase;
 namespace Motel.Vue
 {
     /// <summary>
-    /// Joueur automatique, absent de la version iPhone : lancé avec « -essai dossier », il joue avec de vrais doigts simulés,
+    /// Joueur automatique, absent de la version iPhone : lancé avec « -essai dossier », ou dans le navigateur en ajoutant « #essai » à l'adresse
+    /// (« #essai=travail,conduite » pour n'en faire qu'une partie), il joue avec de vrais doigts simulés,
     /// vérifie que chaque système répond et photographie le jeu.
     /// </summary>
     public class Pilote : MonoBehaviour
     {
-        string dossier; Partie P; Touchscreen ecran; readonly List<string> bilan = new List<string>(); int echecs, photo; string erreur; float debut;
-        public static void Lancer(Demarrage d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-essai"); if (i < 0 || i + 1 >= a.Length || FindAnyObjectByType<Pilote>()) return; var p = d.gameObject.AddComponent<Pilote>(); p.dossier = a[i + 1]; p.P = d.P; p.StartCoroutine(p.Surveiller(p.Jouer())); }
+        string dossier; Partie P; Touchscreen ecran; readonly List<string> bilan = new List<string>(); int echecs, photo; string erreur; float debut; string[] parties; bool prise;
+        public static void Lancer(Demarrage d)
+        {
+            if (FindAnyObjectByType<Pilote>()) return; string ou; string[] choix = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var u = Application.absoluteURL; int i = u.IndexOf("#essai", StringComparison.Ordinal); if (i < 0) return; ou = Path.Combine(Application.temporaryCachePath, "photos"); if (u.Length > i + 7) choix = u.Substring(i + 7).Split(',');
+#else
+            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-essai"); if (i < 0 || i + 1 >= a.Length) return; ou = a[i + 1];
+#endif
+            var p = d.gameObject.AddComponent<Pilote>(); p.dossier = ou; p.parties = choix; p.P = d.P; p.StartCoroutine(p.Surveiller(p.Jouer()));
+        }
+        /// <summary>Dans le navigateur, c'est la page d'essai qui photographie : elle prévient quand c'est fait.</summary>
+        public void PhotoPrise() => prise = true;
 
         void Dit(string s) { bilan.Add(s); Debug.Log("MOTEL essai " + s); }
         void Verifie(bool ok, string quoi) { if (!ok) echecs++; Dit((ok ? "ok      " : "ÉCHEC   ") + quoi); }
         IEnumerator Surveiller(IEnumerator suite)
         {
             Directory.CreateDirectory(dossier); debut = Time.realtimeSinceStartup; Application.logMessageReceived += (m, pile, t) => { if (t == LogType.Exception || t == LogType.Error) { erreur ??= m; if (bilan.Count < 400) Dit("ERREUR  " + m + " | " + pile.Split('\n').FirstOrDefault()); } };
-            var pile2 = new Stack<IEnumerator>(); pile2.Push(suite); while (pile2.Count > 0) { object c = null; bool fini = false; try { var e = pile2.Peek(); if (e.MoveNext()) c = e.Current; else fini = true; } catch (Exception e) { Verifie(false, "exception : " + e); break; } if (fini) { pile2.Pop(); continue; } if (c is IEnumerator q) { pile2.Push(q); continue; } yield return c; if (Time.realtimeSinceStartup - debut > 1300) { Verifie(false, "essai trop long, arrêté"); break; } }
-            Verifie(erreur == null, "aucune erreur pendant la partie"); Dit($"{echecs} échec(s), {photo} image(s), {Time.realtimeSinceStartup - debut:0} s, carte graphique {SystemInfo.graphicsDeviceName}"); File.WriteAllLines(Path.Combine(dossier, "essai.txt"), bilan); yield return null; Application.Quit(echecs > 0 ? 1 : 0);
+            var pile2 = new Stack<IEnumerator>(); pile2.Push(suite); while (pile2.Count > 0) { object c = null; bool fini = false; try { var e = pile2.Peek(); if (e.MoveNext()) c = e.Current; else fini = true; } catch (Exception e) { Verifie(false, "exception : " + e); break; } if (fini) { pile2.Pop(); continue; } if (c is IEnumerator q) { pile2.Push(q); continue; } yield return c; if (Time.realtimeSinceStartup - debut > 1500) { Verifie(false, "essai trop long, arrêté"); break; } }
+            Verifie(erreur == null, "aucune erreur pendant la partie"); Dit($"{echecs} échec(s), {photo} image(s), {Time.realtimeSinceStartup - debut:0} s, carte graphique {SystemInfo.graphicsDeviceName}"); 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Debug.Log("MOTEL fin des essais");
+#else
+            File.WriteAllLines(Path.Combine(dossier, "essai.txt"), bilan); yield return null; Application.Quit(echecs > 0 ? 1 : 0);
+#endif
         }
 
         // ---------- outils ----------
         IEnumerator Images(int n) { for (int i = 0; i < n; i++) yield return null; }
-        IEnumerator Photo(string nom) { yield return Images(3); yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(dossier, $"{++photo:00}_{nom}.jpg"), t.EncodeToJPG(90)); Destroy(t); }
+        IEnumerator Photo(string nom)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            yield return Images(3); prise = false; Debug.Log($"MOTEL photo {++photo:00}_{nom}"); float t0 = Time.realtimeSinceStartup; while (!prise && Time.realtimeSinceStartup - t0 < 20) yield return null;
+#else
+            yield return Images(3); yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(dossier, $"{++photo:00}_{nom}.jpg"), t.EncodeToJPG(90)); Destroy(t);
+#endif
+        }
         void Doigt(int id, Fas f, Vector2 p) => InputSystem.QueueStateEvent(ecran, new TouchState { touchId = id, phase = f, position = p, pressure = 1 });
         Vector2 Point(float x, float y) => new Vector2(x * Entrees.Echelle, Ecran.H - y * Entrees.Echelle);
         IEnumerator Glisser(int id, Vector2 a, Vector2 b, int images, Action pendant = null) { Doigt(id, Fas.Began, a); yield return null; for (int i = 1; i <= images; i++) { Doigt(id, Fas.Moved, Vector2.Lerp(a, b, Mathf.Min(1, i / 6f))); pendant?.Invoke(); yield return null; } Doigt(id, Fas.Ended, b); yield return Images(2); }
@@ -46,9 +70,13 @@ namespace Motel.Vue
         // ---------- la partie ----------
         IEnumerator Jouer()
         {
-            Demarrage.Pas = 1 / 30f; Ecran.Marges = new Vector4(59, 0, 59, 21); Sauvegarde.Dossier = Path.Combine(Application.temporaryCachePath, "essai"); for (int i = 1; i < 4; i++) Sauvegarde.Effacer(i); PlayerPrefs.DeleteAll(); P.reglages.qualite = 2; P.AppliquerReglages(); P.ui.menus.Titre(); ecran = Touchscreen.current ?? InputSystem.AddDevice<Touchscreen>(); yield return Images(20);
+            Demarrage.Pas = 1 / 30f; Ecran.Marges = new Vector4(59, 0, 59, 21); Sauvegarde.Dossier = Path.Combine(Application.temporaryCachePath, "essai"); for (int i = 1; i < 4; i++) Sauvegarde.Effacer(i); 
+#if !UNITY_WEBGL || UNITY_EDITOR
+            PlayerPrefs.DeleteAll();
+#endif
+            P.reglages.qualite = 2; P.AppliquerReglages(); P.ui.menus.Titre(); ecran = Touchscreen.current ?? InputSystem.AddDevice<Touchscreen>(); yield return Images(20);
             Dit($"écran {Ecran.L}x{Ecran.H}, {P.nature.foret.Nombre} arbres"); yield return Photo("titre"); var n = Texte("Nouvelle partie"); Verifie(n != null, "le menu titre propose Nouvelle partie"); if (n == null) yield break; yield return Toucher(n); yield return Photo("bienvenue"); var o = Texte("Ouvrir le motel"); Verifie(o != null, "la fenêtre de bienvenue s'ouvre au doigt"); if (o != null) yield return Toucher(o); if (P.mode != "jeu") P.Commencer(null, 1); yield return Images(20); Verifie(P.mode == "jeu" && P.ui.ModeActuel == "pied", "la partie commence"); yield return Photo("arrivee");
-            yield return Deplacements(); yield return Travail(); yield return Ecrans(); yield return Decor(); yield return Conduite(); yield return Paysages(); yield return Image(); yield return Fiabilite();
+            foreach (var (nom, suite) in new (string, Func<IEnumerator>)[] { ("deplacements", Deplacements), ("travail", Travail), ("ecrans", Ecrans), ("decor", Decor), ("conduite", Conduite), ("paysages", Paysages), ("image", Image), ("fiabilite", Fiabilite) }) if (parties == null || parties.Contains(nom)) { Dit("— " + nom); yield return suite(); }
         }
         IEnumerator Deplacements()
         {
