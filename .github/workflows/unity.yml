@@ -6,11 +6,6 @@ on:
     branches: [unity]
     paths: ['unity/**', '.github/workflows/unity.yml']
   workflow_dispatch:
-    inputs:
-      ios:
-        description: "Exporter aussi le projet iPhone"
-        type: boolean
-        default: true
 permissions: { contents: write }
 env:
   IMAGE: unityci/editor:ubuntu-6000.3.31f1-ios-4
@@ -32,8 +27,12 @@ jobs:
     name: Modèles 3D et textures
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      cibles: ${{ steps.cibles.outputs.liste }}
     steps:
       - uses: actions/checkout@v5
+      - id: cibles   # une ligne : essai, ios, web
+        run: 'echo "liste=$(grep -v "^#" unity/Outils/ci/cibles.txt | tr "\n" " " | xargs)" | tee -a "$GITHUB_OUTPUT"'
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - uses: actions/setup-python@v6
@@ -49,6 +48,7 @@ jobs:
         with: { name: modeles, path: modeles.tgz, retention-days: 3, compression-level: 0 }
   unity:
     name: Projet Unity
+    if: contains(needs.atelier.outputs.cibles, 'essai') || contains(needs.atelier.outputs.cibles, 'ios')
     concurrency: { group: licence-unity, cancel-in-progress: true }   # une seule licence : un seul Unity à la fois
     needs: atelier
     runs-on: ubuntu-latest
@@ -89,7 +89,7 @@ jobs:
         if: steps.compte.outputs.pret == 'oui'
         run: |
           docker pull -q "$IMAGE"
-          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e EXPORT_IOS=${{ (github.event_name == 'push' || inputs.ios) && '1' || '0' }} -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
+          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e CIBLES="${{ needs.atelier.outputs.cibles }}" -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
       - name: Garder le travail d'Unity, même après un échec (l'essai suivant sera plus rapide)
         if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
         continue-on-error: true
@@ -132,3 +132,54 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build SYMROOT="$PWD/xc" 2>&1 | tail -60
           du -sh xc/Release-iphoneos/*.app
+  web:
+    name: Version web
+    needs: [atelier, unity]   # après l'autre travail Unity : une seule licence à la fois
+    if: always() && needs.atelier.result == 'success' && needs.unity.result != 'cancelled' && contains(needs.atelier.outputs.cibles, 'web')
+    concurrency: { group: licence-unity, cancel-in-progress: true }
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      IMAGE: unityci/editor:ubuntu-6000.3.31f1-webgl-4
+      UNITY_USERNAME: ${{ secrets.UNITY_USERNAME }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Faire de la place
+        run: |
+          [ -n "$UNITY_USERNAME" ] && [ -n "$UNITY_PASSWORD" ] || { echo "::error::Compte Unity manquant"; exit 1; }
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/share/dotnet /opt/hostedtoolcache/CodeQL & sudo docker image prune -af >/dev/null & wait
+          df -h / | tail -1
+      - uses: actions/download-artifact@v5
+        with: { name: modeles, path: . }
+      - run: tar xzf modeles.tgz && rm modeles.tgz
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: unity/Library
+          key: web-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}
+          restore-keys: web-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+      - name: Construire la version web
+        id: usine
+        run: |
+          docker pull -q "$IMAGE"
+          docker run --rm -e UNITY_USERNAME -e UNITY_PASSWORD -e CIBLES=web -v "$PWD:/projet" "$IMAGE" bash /projet/unity/Outils/ci/dans-conteneur.sh
+      - name: Garder le travail d'Unity
+        if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
+        continue-on-error: true
+        run: sudo chown -R "$USER" unity/Library && du -sh unity/Library
+      - uses: actions/cache/save@v4
+        if: always() && steps.usine.outcome != 'skipped' && steps.usine.outcome != 'cancelled'
+        continue-on-error: true
+        with: { path: unity/Library, key: "${{ steps.cache.outputs.cache-primary-key }}-${{ github.run_attempt }}" }
+      - name: Déposer la version web et les journaux sur la branche unity-web (à essayer avant toute mise en ligne)
+        if: always() && steps.usine.outcome != 'skipped'
+        run: |
+          sudo chown -R "$USER" sortie 2>/dev/null || true
+          rm -rf /tmp/c && mkdir -p /tmp/c/journaux && cd /tmp/c && git init -q -b unity-web
+          [ -d "$GITHUB_WORKSPACE/sortie/web" ] && cp -r "$GITHUB_WORKSPACE/sortie/web" . || true
+          for l in "$GITHUB_WORKSPACE"/sortie/*.log; do [ -f "$l" ] && tail -c 900000 "$l" | gzip -9 > "journaux/$(basename "$l").gz"; done
+          cp "$GITHUB_WORKSPACE"/sortie/bilan.txt . 2>/dev/null || true
+          echo "Commit ${GITHUB_SHA}, étape web : ${{ steps.usine.outcome }}" > LISEZMOI.txt
+          git add -A && git -c user.name=usine -c user.email=usine@users.noreply.github.com commit -qm "Version web de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" unity-web

@@ -24,11 +24,11 @@ namespace Motel.Vue
         static int N(int i) { try { return File.Exists(Actif(i)) && File.ReadAllText(Actif(i)).Trim() == "1" ? 1 : 0; } catch { return 0; } }
         public static bool Ecrire(int i, Etat S)
         {
-            try { int n = N(i) ^ 1; string f = F(i, n), tmp = f + ".tmp", brut = Emballer(S); File.WriteAllText(tmp, brut, new UTF8Encoding(false)); if (File.ReadAllText(tmp) != brut) return false; if (File.Exists(f)) File.Delete(f); File.Move(tmp, f); File.WriteAllText(Actif(i), n.ToString()); PlayerPrefs.SetInt("derniere", i); PlayerPrefs.Save(); return true; } catch (Exception e) { Debug.LogWarning("MOTEL sauvegarde impossible : " + e.Message); return false; }
+            try { int n = N(i) ^ 1; string f = F(i, n), tmp = f + ".tmp", brut = Emballer(S); File.WriteAllText(tmp, brut, new UTF8Encoding(false)); if (File.ReadAllText(tmp) != brut) return false; if (File.Exists(f)) File.Delete(f); File.Move(tmp, f); File.WriteAllText(Actif(i), n.ToString()); PlayerPrefs.SetInt("derniere", i); PlayerPrefs.Save(); Natif.Garder(); return true; } catch (Exception e) { Debug.LogWarning("MOTEL sauvegarde impossible : " + e.Message); return false; }
         }
         public static Resume Lire(int i) { int n = N(i); foreach (int k in new[] { n, n ^ 1 }) if (File.Exists(F(i, k))) { Resume r = null; try { r = Deballer(File.ReadAllText(F(i, k))); } catch (IOException) { } if (r != null) { r.place = i; return r; } } return null; }
         public static Resume[] Lister() => new[] { Lire(1), Lire(2), Lire(3) }; public static int Derniere => PlayerPrefs.GetInt("derniere", 0);
-        public static void Effacer(int i) { foreach (var f in new[] { F(i, 0), F(i, 1), Actif(i) }) if (File.Exists(f)) File.Delete(f); }
+        public static void Effacer(int i) { foreach (var f in new[] { F(i, 0), F(i, 1), Actif(i) }) if (File.Exists(f)) File.Delete(f); Natif.Garder(); }
     }
 
     /// <summary>Choix du joueur, gardés entre deux parties.</summary>

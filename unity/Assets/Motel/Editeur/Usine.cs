@@ -59,7 +59,7 @@ namespace Motel.Editeur
         static void Composer(Catalogue c)
         {
             var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var cam = new GameObject("Caméra") { tag = "MainCamera" }.AddComponent<Camera>(); cam.nearClipPlane = .08f; cam.farClipPlane = 900; cam.fieldOfView = 56; cam.clearFlags = CameraClearFlags.Skybox; cam.allowHDR = true; cam.allowMSAA = true; cam.gameObject.AddComponent<AudioListener>(); var u = cam.GetUniversalAdditionalCameraData(); u.renderPostProcessing = true; u.renderShadows = true; u.antialiasing = AntialiasingMode.None; u.dithering = true;
-            var l = new GameObject("Soleil").AddComponent<Light>(); l.type = LightType.Directional; l.shadows = LightShadows.Soft; var v = new GameObject("Image").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = Image(); var d = new GameObject("Interface").AddComponent<UIDocument>(); d.panelSettings = c.panneau; var j = new GameObject("Motel").AddComponent<Demarrage>(); j.catalogue = c; j.cam = cam; j.soleil = l; j.document = d; j.volume = v;
+            var l = new GameObject("Soleil").AddComponent<Light>(); l.type = LightType.Directional; l.shadows = LightShadows.Soft; var v = new GameObject("Image").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = Image(); var d = new GameObject("Interface").AddComponent<UIDocument>(); d.panelSettings = c.panneau; var j = new GameObject("Demarrage").AddComponent<Demarrage>(); j.catalogue = c; j.cam = cam; j.soleil = l; j.document = d; j.volume = v;
             RenderSettings.skybox = c.ciel; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.fog = false; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; Lightmapping.lightingSettings = null; EditorSceneManager.SaveScene(s, Scene); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         }
 
@@ -79,6 +79,15 @@ namespace Motel.Editeur
         {
             if (!File.Exists(Scene)) ToutPreparer(); var c = AssetDatabase.LoadAssetAtPath<Catalogue>(Fiche); if (!c.couleurs || !c.reliefs || c.couleurs.format != TextureFormat.ASTC_6x6) throw new Exception("MOTEL : le catalogue ne contient pas les textures compressées pour l'iPhone.");
             Compiler(new BuildPlayerOptions { target = BuildTarget.iOS, targetGroup = BuildTargetGroup.iOS, locationPathName = Sortie + "/ios" });
+        }
+
+        /// <summary>Version qui s'ouvre dans Safari par un simple lien. Les fichiers sont décompressés par la page : l'hébergeur n'a rien à régler.</summary>
+        [UnityEditor.MenuItem("Motel/Construire la version web")]
+        public static void ConstruireWeb()
+        {
+            if (!File.Exists(Scene)) ToutPreparer(); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 }); PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.WebGL.template = "PROJECT:Motel"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.nameFilesAsHashes = true; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.initialMemorySize = 128; PlayerSettings.WebGL.maximumMemorySize = 2048; PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric; PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.runInBackground = false;
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC; Compiler(new BuildPlayerOptions { target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, locationPathName = Sortie + "/web" });
         }
 
         /// <summary>Version pour ordinateur, sans compression iPhone, qui sert aux essais automatiques et aux images.</summary>

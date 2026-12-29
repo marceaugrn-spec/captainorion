@@ -22,13 +22,16 @@ unity() { # nom, méthode, délai, arguments…
   local nom=$1 methode=$2 delai=$3; shift 3
   echo "== $nom"; timeout "$delai" xvfb-run -a -s "-screen 0 1920x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath "$P" -buildTarget "${CIBLE:-iOS}" -executeMethod "$methode" -logFile - "$@" 2>&1 | masquer > "$S/$nom.log"; local c=${PIPESTATUS[0]}
   grep -aE "error CS|Shader error|MOTEL|Exception|Fatal|No valid Unity|licen[sc]e.*(fail|error)" "$S/$nom.log" | sort -u | head -80; echo "$nom : code $c" | tee -a "$S/bilan.txt"; return $c; }
+veut() { case " ${CIBLES:-essai ios} " in *" $1 "*) return 0;; esac; return 1; }   # ce qu'il faut fabriquer : essai, ios, web
+veut web && export CIBLE=WebGL
 unity preparer Motel.Editeur.Usine.ToutPreparer 2700 -quit || exit 4
+if veut web; then unity web Motel.Editeur.Usine.ConstruireWeb 4500 -quit || { chmod -R a+rwX "$S"; exit 6; }; du -sh "$S"/web/Build/*; chmod -R a+rwX "$S"; exit 0; fi
 # Version d'essai pour Linux : un joueur automatique la parcourt au doigt, vérifie chaque système et prend des photos.
-if CIBLE=Linux64 unity essai Motel.Editeur.Usine.ConstruireEssai 2700 -quit; then
+if veut essai && CIBLE=Linux64 unity essai Motel.Editeur.Usine.ConstruireEssai 2700 -quit; then
   dpkg -s libgl1-mesa-dri >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq libgl1-mesa-dri libglx-mesa0 >/dev/null; }
   mkdir -p "$S/captures"; echo "== joueur automatique"
   LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1704x786x24 +extension GLX" "$S/essai/motel" -screen-width 1704 -screen-height 786 -screen-fullscreen 0 -force-glcore -logFile - -essai "$S/captures" > "$S/joueur.log" 2>&1; c=$?
   cat "$S/captures/essai.txt" 2>/dev/null || tail -60 "$S/joueur.log"; echo "joueur : code $c" | tee -a "$S/bilan.txt"; rm -rf "$S/essai"
 fi
-[ "${EXPORT_IOS:-0}" = 1 ] && { unity ios Motel.Editeur.Usine.ExporterIOS 3000 -quit || exit 5; }
+veut ios && { unity ios Motel.Editeur.Usine.ExporterIOS 3000 -quit || exit 5; }
 chmod -R a+rwX "$S"; exit 0
