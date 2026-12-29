@@ -8,6 +8,9 @@
 *.sln
 *.slnx
 # fabriqué par le projet lui-même (menu Motel > Tout préparer) : jamais édité à la main
+# modèles et textures : fabriqués par unity/Atelier (node construire.mjs, python textures.py)
+/Assets/Motel/Art/
+/Assets/Motel/Art.meta
 /Assets/Motel/Genere/
 /Assets/Motel/Genere.meta
 /Assets/AddressableAssetsData/

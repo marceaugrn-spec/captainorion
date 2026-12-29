@@ -29,8 +29,29 @@ jobs:
         run: |
           for g in 11 12 13; do dotnet /tmp/essai/TestSimulation.dll 60 $g > /tmp/p$g.txt 2>&1 & p="$p $!"; done
           r=0; for i in $p; do wait $i || r=1; done; tail -n 5 /tmp/p1?.txt; exit $r
+  atelier:
+    name: Modèles 3D et textures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow scipy
+      - name: Fabriquer les modèles, leur lumière et les textures
+        run: |
+          cd unity/Atelier && p=""
+          python3 textures.py > /tmp/t.txt 2>&1 & p="$p $!"
+          for l in motel "lieux terrain" "meubles vehicules betes humains"; do node construire.mjs $l > "/tmp/m${l%% *}.txt" 2>&1 & p="$p $!"; done
+          r=0; for i in $p; do wait $i || r=1; done; tail -n 4 /tmp/t.txt /tmp/m*.txt; exit $r
+      - run: tar czf modeles.tgz unity/Assets/Motel/Art
+      - uses: actions/upload-artifact@v4
+        with: { name: modeles, path: modeles.tgz, retention-days: 3, compression-level: 0 }
   unity:
     name: Projet Unity
+    needs: atelier
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -51,6 +72,12 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/share/dotnet /opt/hostedtoolcache/CodeQL & sudo docker image prune -af >/dev/null & wait
           df -h / | tail -1
+      - uses: actions/download-artifact@v5
+        if: steps.compte.outputs.pret == 'oui'
+        with: { name: modeles, path: . }
+      - name: Déballer les modèles
+        if: steps.compte.outputs.pret == 'oui'
+        run: tar xzf modeles.tgz && rm modeles.tgz && du -sh unity/Assets/Motel/Art
       - uses: actions/cache@v4
         if: steps.compte.outputs.pret == 'oui'
         with:
