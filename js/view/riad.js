@@ -19,7 +19,7 @@ export const plane = (w, h, tex, x, y, z, ry = 0, em = 0) => { const m = new THR
 const lantern = (k, l, x, y, z, s = 1) => { k.cyl(.006, .006, .5 * s, x, y + .45 * s, z, '#3a2c1c', { seg: 4 }); k.cyl(.02, .15 * s, .14 * s, x, y + .2 * s, z, '#c9973f', { seg: 8 }); k.cyl(.15 * s, .1 * s, .06 * s, x, y - .15 * s, z, '#c9973f', { seg: 8 }); for (let i = 0; i < 8; i++) k.cyl(.008 * s, .008 * s, .28 * s, x + Math.cos(i * .785) * .135 * s, y, z + Math.sin(i * .785) * .135 * s, '#c9973f', { seg: 4 }); l.cyl(.12 * s, .1 * s, .26 * s, x, y, z, '#fff', { seg: 8 }); };
 
 export class Riad {
-  constructor(scene, G) { this.G = G; this.root = new THREE.Group(); scene.add(this.root); this.stat = new THREE.Group(); this.roof = new THREE.Group(); this.root.add(this.stat, this.roof); this.rooms = {}; this.doors = {}; this.lamps = []; this.portrait = null; this.t = 0; this.build(); for (const id of ROOM_IDS) this.room(id); this.makeDoors(); }
+  constructor(scene, G, portrait) { this.G = G; this.portrait = portrait || null; this.root = new THREE.Group(); scene.add(this.root); this.stat = new THREE.Group(); this.roof = new THREE.Group(); this.root.add(this.stat, this.roof); this.rooms = {}; this.doors = {}; this.lamps = []; this.t = 0; this.build(); for (const id of ROOM_IDS) this.room(id); this.makeDoors(); }
   build() {                                          // tout ce qui est fixe
     const S = this.G.S, B = S.built, K = new Kits(), RK = new Kits(); dispose(this.stat); dispose(this.roof); this.lamps = []; const lamp = (x, y, z, i = 1, o = {}) => this.lamps.push({ x, y, z, i, ...o }), vc = K.m('vc'), pl = K.m('plaster'), wd = K.m('wood'), gl = K.m('gloss'), lm = K.m('lamp');
     for (const w of WALLSEG) if (!w.room) wallRun(pl, w, w.a - T / 2 + (w.ext ? 0 : .03), w.b + T / 2 - (w.ext ? 0 : .03), 0, WALL_H + .3, 0, w.t, w.ext ? OC : IN, w.open.filter(o => !(o.kind === 'arch' && o.req && !B[o.req])), { wuv: .35 });
@@ -34,7 +34,7 @@ export class Riad {
     // portail monumental
     for (const s of [-1, 1]) { pl.box(1.2, 5, .9, s * 2.1, 2.5, 12.5, '#e2ad7c', { wuv: .35 }); K.m('zelW').box(.7, 2.6, .02, s * 2.1, 1.5, 12.965, '#fff', { wuv: .62 }); lantern(vc, lm, s * 3.15, 2.55, 12.75, 1.3); lamp(s * 3.15, 2.5, 13.1, 1.2, { ext: 1 }); vc.cyl(.42, .32, .7, s * 3.7, .35, 13.2, '#b5613c', { seg: 14 }); for (let i = 0; i < 9; i++) vc.sph(.34, .3, .34, s * 3.7 + Math.cos(i * 2.4) * .32, 1.05 + (i % 3) * .28, 13.2 + Math.sin(i * 2.4) * .32, i % 3 ? '#6c8a4a' : '#c23d74', { seg: 7 }); }
     pl.box(3.0, 1.75, .9, 0, 4.1, 12.5, '#e2ad7c', { wuv: .35 }); spandrel(pl, { ax: 'x', at: 12.5 }, 0, 3.0, 3.23, 0, .9, '#e2ad7c', { wuv: .35 }, 1.3); tiles(RK.m('gloss'), -2.8, 2.8, 12.85, 5.12, 1); tiles(RK.m('gloss'), -2.8, 2.8, 12.2, 5.12, -1); for (let i = 0; i < 9; i++) wd.box(.12, .22, .5, -2.4 + i * .6, 4.9, 13.0, DKW);
-    this.sign = this.sign || plane(3.3, .82, signTex('Dar Adam', 'دار آدم', '#1f4d9a', '#fbf4e4'), 0, 4.28, 12.97, 0, .25); this.stat.add(this.sign);
+    this.sign = plane(3.3, .82, signTex('Dar Adam', 'دار آدم', '#1f4d9a', '#fbf4e4'), 0, 4.28, 12.97, 0, .25); this.stat.add(this.sign);
     // patio et galerie
     floor(K.m('zel'), -7.4, -13.4, 7.4, 1.4, .025, .5); for (const [a, b, c, d] of [[-10, -16, 10, -13.4], [-10, 1.4, 10, 4], [-10, -13.4, -7.4, 1.4], [7.4, -13.4, 10, 1.4]]) floor(K.m('bejmat'), a, b, c, d, .02, .7);
     skins(S, K, { x0: -10, z0: -16, x1: 10, z1: 4 }, { dado: 1.3, col: '#f6eee0', h: 3.2 });

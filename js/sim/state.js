@@ -23,7 +23,7 @@ export function newState() {
   return {
     v: VERSION, t: 8 * 60, seed: irnd(1, 1e6), money: 8500, loan: null, tx: [], today: {}, days: [], months: [],
     rep: 2, reviews: [], prices: { ...PRICES0 }, auto: 1, rooms, furn: [], built, projects: [], res: [], guests: [], staff: [], pool: [], stock, orders: [], crates: [],
-    veh: [{ id: 1, k: 'pickup', x: -18, z: 21, ry: Math.PI, fuel: 38, hp: 72, cargo: {} }], nextId: 10,
+    veh: [{ id: 1, k: 'pickup', x: -18, z: 21, ry: 0, fuel: 38, hp: 72, cargo: {} }], nextId: 10,
     weather: { k: 'clair', until: 8 * 60 + 600, next: [] }, sand: new Array(SAND.nx * SAND.nz).fill(0).map((_, i) => rnd(.05, .3)),
     menu, food: [], power: { gen: 0, cut: 0, heat: 1, kwh: 0, water: 0, tank: 20 }, msgs: [], event: null, story: 0, daily: null, weekly: null, ach: {}, st: { guests: 0, clean: 0, meals: 0, sand: 0, km: 0, fish: 0, dates: 0, photos: 0, served: 0, repairs: 0, crates: 0, tea: 0, five: 0, earn: 0, exc: 0 },
     found: {}, flags: {}, journal: {}, exc: { on: 0, price: 180 }, player: { x: P.spawn.x, z: P.spawn.z, ry: P.spawn.ry, carry: null, food: 100 }, tut: 0,

@@ -78,7 +78,7 @@ export const HAMMAM_SEATS = [[-4.6, -20], [-4.6, -22], [4.6, -20], [4.6, -22]].m
 // tables du restaurant : 2 places chacune ; t = position de la table
 export const TABLES = [[8.3, 5.9], [11.2, 5.9], [8.3, 10.3], [11.2, 10.3], [-7.6, -5.9], [7.6, -5.9]].map(([x, z], i) => ({ i, x, z, seats: i < 4 ? [{ x: x - .85, z, r: 1 }, { x: x + .85, z, r: 3 }] : [{ x, z: z - .85, r: 0 }, { x, z: z + .85, r: 2 }] }));
 export const SPOTS = [[7, 21], [10.5, 21], [14, 21], [17.5, 21], [14, 31], [17.5, 31], [7, 31], [10.5, 31], [21, 21], [21, 31], [-7, 31], [-10.5, 31]].map(([x, z], i) => ({ i, x, z, ry: z < 26 ? Math.PI : 0 }));
-export const VEH_SPOTS = [[-18, 21], [-18, 30], [-21.6, 25], [-25, 31], [-36, 20], [-32, 20]].map(([x, z]) => ({ x, z, ry: Math.PI }));
+export const VEH_SPOTS = [[-18, 21], [-21.7, 21], [-25.4, 21], [-27, 30], [-36, 20], [-32.4, 20]].map(([x, z]) => ({ x, z, ry: 0 }));
 
 // Zone d'ensablement (parking, abords, accès)
 export const SAND = { x0: -24, z0: 12.5, nx: 25, nz: 14, s: 2 };

@@ -37,7 +37,7 @@ export const Economy = {
   use(map) { if (!map) return true; if (this.need(map)) return false; for (const k in map) this.S.stock[k] -= map[k]; this.emit('stock'); return true; },
   canBuild(k) {
     const S = this.S, b = BUILDS[k]; if (S.built[k]) return 'Déjà construit'; if (S.projects.some(p => p.k === k)) return 'Chantier en cours';
-    if (b.req && !S.built[b.req]) return `Nécessite : ${BUILDS[b.req].name}`; if (b.rep && S.rep < b.rep) return `Réputation ${b.rep} requise`;
+    if (b.req && !S.built[b.req]) return `Nécessite : ${BUILDS[b.req].name}`; if (b.rep && S.rep < b.rep) return `Réputation ${String(b.rep).replace('.', ',')} requise`;
     if (S.stock.materiaux < b.mat) return `Il faut ${b.mat} matériaux (stock : ${S.stock.materiaux})`; if (!this.can(b.price)) return 'Fonds insuffisants'; return null;
   },
   build(k) { if (this.canBuild(k)) return false; const b = BUILDS[k]; this.pay(-b.price, 'Travaux', b.name); this.S.stock.materiaux -= b.mat; this.S.projects.push({ k, end: this.S.t + b.days * 1440 }); return true; },

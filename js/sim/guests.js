@@ -91,7 +91,7 @@ export const Guests = {
       if (g.st === 'tocar') { if (this.walk(g, dt)) { g.st = 'leave'; const s = SPOTS[g.spot], out = -g.side, lane = out < 0 ? 38 : 42; c.st = 'out'; c.u = 0; c.path = mkPath([[s.x, s.z], [s.x, 26 + Math.sign(s.z - 26) * 1.5], [s.x - Math.sign(s.x) * 3, 26], [Math.sign(s.x) * 3, 26], [0, 28], [0, 35], [out * 5, lane], [out * 190, lane]]); } continue; }
       if (g.st === 'queue') {
         const there = this.walk(g, dt); if (there) g.ry = g.qi === 0 ? -Math.PI / 2 : Math.atan2(P.client.x - g.x, P.client.z - g.z); g.wait += dt; const pat = 75 * PROFILES[g.prof].pat;
-        if (g.wait > pat) { if (g.q === 'out') { this.mood(g, -8, 'départ'); this.checkOut(g, 'auto'); this.note(`${g.name} a laissé sa clé et réglé en partant.`, 'key'); } else { this.note(`${g.name} est reparti : trop d'attente.`, 'angry'); this.mood(g, -30, 'accueil'); this.rate(g, 1, 'Personne à la réception, nous sommes repartis.'); const b = this.resOf(g); if (b.paid) this.pay(-b.price * b.nights, 'Chambres', `Remboursement ${g.name}`); this.leaveHotel(g); } }
+        if (g.wait > pat) { if (g.q === 'out') { this.mood(g, -8, 'départ'); this.checkOut(g, 'auto'); this.note(`${g.name} a laissé sa clé et réglé en partant.`, 'key'); } else { this.note(`${g.name} est ${g.sex === 'f' ? 'repartie' : 'reparti'} : trop d'attente.`, 'angry'); this.mood(g, -30, 'accueil'); this.rate(g, 1, 'Personne à la réception, nous sommes repartis.'); const b = this.resOf(g); if (b.paid) this.pay(-b.price * b.nights, 'Chambres', `Remboursement ${g.name}`); this.leaveHotel(g); } }
         continue;
       }
       // séjour
