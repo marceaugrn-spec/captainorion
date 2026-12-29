@@ -6,14 +6,16 @@ D=/opt/unity/Editor/Data; CLIENT="$D/Resources/Licensing/Client/Unity.Licensing.
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 rendre() { "$CLIENT" --deactivate-all --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD" >/dev/null 2>&1; }
 masquer() { python3 -c "
-import os,sys
-t=sys.stdin.read()
+import os,re,sys,urllib.parse as u
+t=sys.stdin.buffer.read().decode('utf-8','replace')
 for k in ('UNITY_USERNAME','UNITY_PASSWORD'):
     v=os.environ.get(k,'')
-    if len(v)>3: t=t.replace(v,'***')
+    if len(v)>3:
+        for w in {v,u.quote(v),u.quote(v,safe=''),u.quote_plus(v)}: t=t.replace(w,'***')
+t=re.sub(r'[\w.+-]+(@|%40)[\w-]+(\.[\w-]+)+','***',t)
 sys.stdout.write(t)" 2>/dev/null || sed "s/[^ ]*@[^ ]*/***/g"; }
 "$CLIENT" --activate-all --include-personal --username "$UNITY_USERNAME" --password "$UNITY_PASSWORD" > /tmp/lic.txt 2>&1; code=$?
-masquer < /tmp/lic.txt > "$S/licence.txt"; tail -15 "$S/licence.txt"
+[ $code -ne 0 ] && { masquer < /tmp/lic.txt | tail -15; }   # rien sur le compte quand tout va bien : les journaux du dépôt sont publics
 if [ $code -ne 0 ]; then echo "LICENCE : Unity a refusé l'activation (code $code)." | tee "$S/bilan.txt"; exit 3; fi
 trap rendre EXIT
 unity() { # nom, méthode, délai, arguments…
