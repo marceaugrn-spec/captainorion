@@ -135,6 +135,16 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build SYMROOT="$PWD/xc" 2>&1 | tail -60
           du -sh xc/Release-iphoneos/*.app
+      - name: Emballer l'appli à installer soi-même (.ipa, à signer avec son propre compte Apple)
+        run: |
+          rm -rf Payload && mkdir Payload && cp -R xc/Release-iphoneos/*.app Payload/ && find Payload -name "*.dSYM" -prune -exec rm -rf {} +
+          zip -qry motel-adam.ipa Payload && ls -lh motel-adam.ipa && unzip -l motel-adam.ipa | grep -E "Info.plist|UnityFramework$" | head
+          plutil -p Payload/*.app/Info.plist | grep -E "CFBundle(Identifier|DisplayName|ShortVersion|Executable)|MinimumOS"
+      - name: La déposer dans les versions du dépôt
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view appli-iphone -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create appli-iphone -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Le Motel d'Adam, appli iPhone (essai)" --notes "Appli iPhone non signée. Elle s'installe depuis un ordinateur avec son propre compte Apple. Version d'essai, jamais testée sur un vrai iPhone."
+          gh release upload appli-iphone motel-adam.ipa -R "$GITHUB_REPOSITORY" --clobber
   web:
     name: Version web
     needs: atelier
