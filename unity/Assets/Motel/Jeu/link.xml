@@ -2,5 +2,7 @@
   <!-- lus et écrits en JSON : à ne jamais retirer de l'appli -->
   <assembly fullname="Motel.Simulation" preserve="all" />
   <assembly fullname="Motel.Jeu" preserve="all" />
+  <!-- le lecteur JSON appelle ses propres classes par leur nom : sans cette ligne, les parties enregistrées sont illisibles sur iPhone et sur le web -->
+  <assembly fullname="Newtonsoft.Json" preserve="all" />
   <assembly fullname="System.Core"><type fullname="System.Linq.Expressions.Interpreter.LightLambda" preserve="all" /></assembly>
 </linker>
